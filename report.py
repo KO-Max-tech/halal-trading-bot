@@ -11,9 +11,13 @@ def benchmark_return(cfg):
     dc = data_client("swing")
     start = dt.datetime.fromisoformat(cfg["start_date"]).replace(tzinfo=dt.timezone.utc)
     df = dc.get_stock_bars(StockBarsRequest(symbol_or_symbols=cfg["benchmark"], timeframe=TimeFrame.Day,
-                                            start=start, feed=DataFeed.IEX)).df
-    c = df["close"]
-    return (c.iloc[-1] / c.iloc[0] - 1) * 100 if len(c) > 1 else 0.0
+                                            start=start - dt.timedelta(days=10), feed=DataFeed.IEX)).df
+    if df.empty or "close" not in df:
+        return 0.0
+    c = df["close"].droplevel(0) if isinstance(df.index, __import__("pandas").MultiIndex) else df["close"]
+    before = c[c.index < start]
+    base = before.iloc[-1] if len(before) else c.iloc[0]  # last close before the trial started
+    return (c.iloc[-1] / base - 1) * 100
 
 
 def main():
