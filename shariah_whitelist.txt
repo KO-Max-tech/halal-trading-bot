@@ -2,11 +2,9 @@
 # ⚠️ دي قائمة مرشحة مبدئية، مش فتوى. افحص كل سهم على Musaffa أو Zoya،
 #    امسح أي سهم مش متوافق، وبعدين حدّث تاريخ السطر اللي تحت.
 #    التوافق بيتغير كل ربع سنة مع القوائم المالية.
-# verified: 0000-00-00
+# verified: 2026-11-18  (Zoya — MSFT, GOOGL removed: questionable)
 AAPL
-MSFT
 NVDA
-GOOGL
 AVGO
 AMD
 ADBE

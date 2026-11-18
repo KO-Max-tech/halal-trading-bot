@@ -33,7 +33,7 @@ def load_whitelist(cfg, today=None):
         line = line.strip()
         if line.lower().startswith("# verified:"):
             try:
-                verified = dt.date.fromisoformat(line.split(":", 1)[1].strip())
+                verified = dt.date.fromisoformat(line.split(":", 1)[1].split()[0])
             except ValueError:
                 verified = None
         elif line and not line.startswith("#"):
