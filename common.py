@@ -104,5 +104,8 @@ def telegram(text):
     if not token or not chat:
         print("[telegram skipped]\n" + text)
         return
-    requests.post(f"https://api.telegram.org/bot{token}/sendMessage",
-                  json={"chat_id": chat, "text": text}, timeout=20)
+    r = requests.post(f"https://api.telegram.org/bot{token.strip()}/sendMessage",
+                      json={"chat_id": chat.strip(), "text": text}, timeout=20)
+    if not r.ok:
+        print(f"[telegram error] {r.status_code}: {r.json().get('description')}")
+        r.raise_for_status()
