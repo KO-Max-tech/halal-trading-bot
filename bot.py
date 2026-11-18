@@ -1,0 +1,194 @@
+"""Halal paper-trading bot. Usage: python bot.py swing | intraday"""
+import datetime as dt
+import sys
+
+import pandas as pd
+
+from common import (daily_loss_hit, data_client, load_config, load_whitelist,
+                    log_row, position_qty, rsi, sma, telegram, trading_client)
+
+
+def now_utc():
+    return dt.datetime.now(dt.timezone.utc)
+
+
+def get_bars(dc, symbols, timeframe, start):
+    from alpaca.data.enums import DataFeed
+    from alpaca.data.requests import StockBarsRequest
+    req = StockBarsRequest(symbol_or_symbols=symbols, timeframe=timeframe,
+                           start=start, feed=DataFeed.IEX)
+    df = dc.get_stock_bars(req).df
+    return {s: df.xs(s, level=0) for s in df.index.get_level_values(0).unique()}
+
+
+def bracket_buy(tc, symbol, qty, tp, sl, tif):
+    from alpaca.trading.enums import OrderClass, OrderSide
+    from alpaca.trading.requests import (MarketOrderRequest, StopLossRequest,
+                                         TakeProfitRequest)
+    return tc.submit_order(MarketOrderRequest(
+        symbol=symbol, qty=qty, side=OrderSide.BUY, time_in_force=tif,
+        order_class=OrderClass.BRACKET,
+        take_profit=TakeProfitRequest(limit_price=round(tp, 2)),
+        stop_loss=StopLossRequest(stop_price=round(sl, 2))))
+
+
+def close(tc, symbol, reason, strategy):
+    """Cancel only this symbol's open bracket legs, then sell it."""
+    from alpaca.trading.enums import QueryOrderStatus
+    from alpaca.trading.requests import GetOrdersRequest
+    for o in tc.get_orders(GetOrdersRequest(status=QueryOrderStatus.OPEN, symbols=[symbol], nested=True)):
+        tc.cancel_order_by_id(o.id)
+    tc.close_position(symbol)
+    log_row(f"trades_{strategy}", {"time": now_utc().isoformat(), "symbol": symbol,
+                                   "action": "SELL", "reason": reason})
+
+
+# ================= SWING =================
+def swing_signal(closes: pd.Series, p):
+    """Uptrend (above SMA50) + pullback (RSI was < max) that is turning up."""
+    if len(closes) < p["sma_trend"] + 2:
+        return False, None
+    r = rsi(closes, p["rsi_period"])
+    trend = closes.iloc[-1] > sma(closes, p["sma_trend"]).iloc[-1]
+    pullback = r.iloc[-2] < p["rsi_entry_max"] and r.iloc[-1] > r.iloc[-2]
+    return bool(trend and pullback), float(r.iloc[-1])
+
+
+def swing_exit(closes: pd.Series, p, held_days):
+    if held_days >= p["max_hold_days"]:
+        return "max_hold"
+    if closes.iloc[-1] < sma(closes, p["sma_exit"]).iloc[-1]:
+        return "below_sma20"
+    return None
+
+
+def entry_date(tc, symbol):
+    from alpaca.trading.enums import OrderSide, QueryOrderStatus
+    from alpaca.trading.requests import GetOrdersRequest
+    orders = tc.get_orders(GetOrdersRequest(status=QueryOrderStatus.CLOSED,
+                                            symbols=[symbol], side=OrderSide.BUY, limit=1))
+    return orders[0].filled_at.date() if orders and orders[0].filled_at else dt.date.today()
+
+
+def run_swing(cfg, symbols):
+    from alpaca.data.timeframe import TimeFrame
+    from alpaca.trading.enums import TimeInForce
+    p, risk = cfg["strategies"]["swing"], cfg["risk"]
+    tc, dc = trading_client("swing"), data_client("swing")
+    if not tc.get_clock().is_open:
+        return print("market closed")
+    acct = tc.get_account()
+    if daily_loss_hit(acct, risk["daily_loss_limit_pct"]):
+        tc.close_all_positions(cancel_orders=True)
+        return telegram("🛑 Swing: وصلنا حد الخسارة اليومي، اتقفل كل حاجة.")
+
+    bars = get_bars(dc, symbols, TimeFrame.Day, now_utc() - dt.timedelta(days=120))
+    positions = {pos.symbol: pos for pos in tc.get_all_positions()}
+
+    # exits (bracket handles stop/target; here: trend break or max hold)
+    for sym in list(positions):
+        if sym in bars:
+            held = (dt.date.today() - entry_date(tc, sym)).days
+            reason = swing_exit(bars[sym]["close"], p, held)
+            if reason:
+                close(tc, sym, reason, "swing")
+                positions.pop(sym)
+
+    # entries, best (lowest RSI) first
+    slots = risk["max_open_positions"] - len(positions)
+    cands = []
+    for sym, df in bars.items():
+        if sym in positions:
+            continue
+        ok, r = swing_signal(df["close"], p)
+        if ok:
+            cands.append((r, sym, float(df["close"].iloc[-1])))
+    for r, sym, price in sorted(cands)[:max(slots, 0)]:
+        qty = position_qty(tc.get_account(), price, risk["max_position_pct"])
+        if qty < 1:
+            continue
+        bracket_buy(tc, sym, qty, price * (1 + p["take_profit_pct"]),
+                    price * (1 - p["stop_loss_pct"]), TimeInForce.GTC)
+        log_row("trades_swing", {"time": now_utc().isoformat(), "symbol": sym,
+                                 "action": "BUY", "reason": f"rsi={r:.1f} qty={qty} px={price:.2f}"})
+
+
+# ================= INTRADAY =================
+def orb_signal(day_bars: pd.DataFrame, session_open, p):
+    """Opening-range breakout on 5-min bars. Returns (entry, stop, target) or None."""
+    or_end = session_open + dt.timedelta(minutes=p["opening_range_minutes"])
+    rng = day_bars[day_bars.index < or_end]
+    after = day_bars[day_bars.index >= or_end]
+    if rng.empty or after.empty:
+        return None
+    hi, lo = rng["high"].max(), rng["low"].min()
+    last = after.iloc[-1]
+    if not (last["close"] > hi and last["volume"] > rng["volume"].mean()):
+        return None
+    entry = float(last["close"])
+    risk_ps = entry - lo
+    if not (p["min_risk_pct"] <= risk_ps / entry <= p["max_risk_pct"]):
+        return None
+    return entry, float(lo), entry + p["reward_risk"] * risk_ps
+
+
+def run_intraday(cfg, symbols):
+    from alpaca.data.timeframe import TimeFrame, TimeFrameUnit
+    from alpaca.trading.enums import OrderSide, QueryOrderStatus, TimeInForce
+    from alpaca.trading.requests import GetCalendarRequest, GetOrdersRequest
+    p, risk = cfg["strategies"]["intraday"], cfg["risk"]
+    tc, dc = trading_client("intraday"), data_client("intraday")
+    clock = tc.get_clock()
+    if not clock.is_open:
+        return print("market closed")
+
+    if (clock.next_close - clock.timestamp).total_seconds() / 60 <= p["close_before_minutes"]:
+        tc.close_all_positions(cancel_orders=True)
+        return log_row("trades_intraday", {"time": now_utc().isoformat(), "symbol": "ALL",
+                                           "action": "SELL", "reason": "end_of_day"})
+    acct = tc.get_account()
+    if daily_loss_hit(acct, risk["daily_loss_limit_pct"]):
+        tc.close_all_positions(cancel_orders=True)
+        return telegram("🛑 Intraday: وصلنا حد الخسارة اليومي، اتقفل كل حاجة.")
+
+    today = clock.timestamp.date()
+    cal = tc.get_calendar(GetCalendarRequest(start=today, end=today))[0]
+    session_open = pd.Timestamp(cal.open).tz_localize("America/New_York").tz_convert("UTC") \
+        if pd.Timestamp(cal.open).tzinfo is None else pd.Timestamp(cal.open).tz_convert("UTC")
+
+    buys_today = tc.get_orders(GetOrdersRequest(status=QueryOrderStatus.ALL, side=OrderSide.BUY,
+                                                after=session_open.to_pydatetime(), limit=50))
+    if len(buys_today) >= p["max_trades_per_day"]:
+        return print("max trades reached")
+
+    held = {pos.symbol for pos in tc.get_all_positions()}
+    if len(held) >= risk["max_open_positions"]:
+        return
+    bars = get_bars(dc, symbols, TimeFrame(5, TimeFrameUnit.Minute), session_open.to_pydatetime())
+    for sym, df in bars.items():
+        if sym in held or len(buys_today) >= p["max_trades_per_day"]:
+            continue
+        sig = orb_signal(df, session_open, p)
+        if not sig:
+            continue
+        entry, stop, target = sig
+        qty = position_qty(tc.get_account(), entry, risk["max_position_pct"])
+        if qty < 1:
+            continue
+        bracket_buy(tc, sym, qty, target, stop, TimeInForce.DAY)
+        buys_today.append(sym)
+        log_row("trades_intraday", {"time": now_utc().isoformat(), "symbol": sym, "action": "BUY",
+                                    "reason": f"ORB qty={qty} px={entry:.2f} sl={stop:.2f} tp={target:.2f}"})
+
+
+if __name__ == "__main__":
+    strategy = sys.argv[1] if len(sys.argv) > 1 else ""
+    cfg = load_config()
+    if strategy not in ("swing", "intraday") or not cfg["strategies"][strategy]["enabled"]:
+        sys.exit("usage: python bot.py swing|intraday (and enable it in config.yaml)")
+    syms = load_whitelist(cfg)
+    try:
+        (run_swing if strategy == "swing" else run_intraday)(cfg, syms)
+    except Exception as e:  # tell Khaled instead of failing silently
+        telegram(f"⚠️ {strategy} bot error: {e}")
+        raise

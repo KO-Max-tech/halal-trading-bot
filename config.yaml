@@ -1,0 +1,35 @@
+# ===== شروط البوت — كل حاجة هنا قابلة للتعديل =====
+mode: paper               # paper = فلوس وهمية فقط. ممنوع التحويل لـ live قبل ٣ شهور تجربة
+start_date: "2026-11-18"  # بداية التجربة (للمقارنة مع الصندوق الإسلامي)
+starting_equity: 100000   # رصيد الحساب التجريبي
+benchmark: SPUS           # صندوق أسهم إسلامي للمقارنة
+
+shariah:
+  whitelist_file: shariah_whitelist.txt
+  max_verify_age_days: 95   # البوت يرفض يشتغل لو القائمة ماتراجعتش على Musaffa/Zoya من أكتر من ربع سنة
+
+risk:
+  max_position_pct: 0.10    # أقصى حاجة ١٠٪ من الرصيد في سهم واحد
+  max_open_positions: 5
+  daily_loss_limit_pct: 0.02  # لو الخسارة اليومية وصلت ٢٪ → يقفل كل حاجة ويقف لآخر اليوم
+  use_margin: false         # ممنوع (فايدة)
+  allow_short: false        # ممنوع (بيع ما لا تملك)
+
+strategies:
+  swing:                    # يمسك السهم أيام
+    enabled: true
+    sma_trend: 50           # يشتري بس لو السهم فوق متوسط ٥٠ يوم (اتجاه صاعد)
+    sma_exit: 20            # يبيع لو قفل تحت متوسط ٢٠ يوم
+    rsi_period: 14
+    rsi_entry_max: 40       # يشتري عند التصحيح (RSI أقل من ٤٠ وبدأ يطلع)
+    stop_loss_pct: 0.05     # وقف خسارة ٥٪
+    take_profit_pct: 0.10   # جني ربح ١٠٪
+    max_hold_days: 10
+  intraday:                 # يشتري ويبيع نفس اليوم
+    enabled: true
+    opening_range_minutes: 30
+    reward_risk: 2.0        # الربح المستهدف = ضعف المخاطرة
+    min_risk_pct: 0.003
+    max_risk_pct: 0.03
+    close_before_minutes: 15  # يقفل كل الصفقات قبل نهاية السوق بربع ساعة
+    max_trades_per_day: 3

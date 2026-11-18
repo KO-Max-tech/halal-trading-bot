@@ -1,0 +1,54 @@
+name: halal-trading-bot
+
+on:
+  schedule:
+    - cron: "35 14 * * 1-5"      # swing: once a day after US open
+    - cron: "*/10 14-20 * * 1-5" # intraday: every 10 min during US session
+    - cron: "15 21 * * 1-5"      # daily report after US close
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "swing | intraday | report"
+        default: report
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bot-${{ github.event.schedule || github.event.inputs.task }}
+
+env:
+  SWING_KEY: ${{ secrets.SWING_KEY }}
+  SWING_SECRET: ${{ secrets.SWING_SECRET }}
+  INTRADAY_KEY: ${{ secrets.INTRADAY_KEY }}
+  INTRADAY_SECRET: ${{ secrets.INTRADAY_SECRET }}
+  TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+  TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Pick task
+        id: pick
+        run: |
+          case "${{ github.event.schedule }}" in
+            "35 14 * * 1-5") echo "task=swing" >> $GITHUB_OUTPUT ;;
+            "*/10 14-20 * * 1-5") echo "task=intraday" >> $GITHUB_OUTPUT ;;
+            "15 21 * * 1-5") echo "task=report" >> $GITHUB_OUTPUT ;;
+            *) echo "task=${{ github.event.inputs.task }}" >> $GITHUB_OUTPUT ;;
+          esac
+      - name: Run
+        run: |
+          if [ "${{ steps.pick.outputs.task }}" = "report" ]; then python report.py
+          else python bot.py ${{ steps.pick.outputs.task }}; fi
+      - name: Save logs
+        run: |
+          git config user.name "bot" && git config user.email "bot@users.noreply.github.com"
+          git add logs/ && git diff --cached --quiet || (git commit -m "logs $(date -u +%F_%H%M)" && git pull --rebase && git push)
