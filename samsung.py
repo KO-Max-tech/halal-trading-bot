@@ -21,8 +21,8 @@ def pct(a, b):
 
 
 def price_block():
-    h = yf.Ticker("005930.KS").history(period="1y", auto_adjust=False)
-    k = yf.Ticker("^KS11").history(period="10d")
+    h = yf.Ticker("005930.KS").history(period="1y", auto_adjust=False).dropna(subset=["Close"])
+    k = yf.Ticker("^KS11").history(period="10d").dropna(subset=["Close"])
     if h.empty:
         return "⚠️ ماقدرتش أجيب سعر السهم النهارده."
     c = h["Close"]

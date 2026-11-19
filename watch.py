@@ -25,10 +25,18 @@ def main():
         except Exception as e:
             lines.append(f"\n{info['name']} ({sym}): ماقدرتش أجيب السعر ({e})")
             continue
-        if df.empty:
-            lines.append(f"\n{info['name']} ({sym}): لسه مفيش أسعار")
+        c = df["close"].droplevel(0).dropna() if not df.empty else df.get("close")
+        if df.empty or c.empty:  # brand-new listing: no daily bar yet → use the latest trade
+            try:
+                from alpaca.data.requests import StockLatestTradeRequest
+                t = dc.get_stock_latest_trade(StockLatestTradeRequest(symbol_or_symbols=sym, feed=DataFeed.IEX))[sym]
+                px, ref = float(t.price), float(info["ref_price"])
+                lines.append(f"\n{info['name']} ({sym}) — آخر سعر ${px:,.2f}\n"
+                             f"من {info['ref_label']} ${ref:g}: {word((px / ref - 1) * 100)}.\n"
+                             f"لو كنت اشتريت بـ ١٠٠٠$ بسعر الطرح، كانوا بقوا {1000 * px / ref:,.0f}$.")
+            except Exception:
+                lines.append(f"\n{info['name']} ({sym}): لسه ماحصلش أول تداول")
             continue
-        c = df["close"].droplevel(0)
         last, ref = float(c.iloc[-1]), float(info["ref_price"])
         day = (last / float(c.iloc[-2]) - 1) * 100 if len(c) > 1 else (last / float(df["open"].iloc[0]) - 1) * 100
         since = (last / ref - 1) * 100
