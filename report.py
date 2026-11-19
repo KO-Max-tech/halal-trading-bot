@@ -46,6 +46,14 @@ def main():
                      f"من البداية: {total:+.2f}% | {cfg['benchmark']}: {bench:+.2f}%\nصفقات مفتوحة: {npos}")
     lines.append("\n(فلوس وهمية — تجربة)")
     telegram("\n".join(lines))
+    try:
+        from details import detailed_report
+        text = detailed_report(dt.date.fromisoformat(today))
+        for i in range(0, len(text), 3800):  # Telegram message limit
+            telegram(text[i:i + 3800])
+    except Exception as e:  # the summary already went out; don't fail the run over details
+        print(f"[details error] {e}")
+        telegram(f"⚠️ التفاصيل ماطلعتش النهارده: {e}")
 
 
 if __name__ == "__main__":

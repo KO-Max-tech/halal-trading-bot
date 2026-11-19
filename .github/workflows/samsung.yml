@@ -1,0 +1,22 @@
+name: samsung-tracker   # separate from the trading bot; read-only, never trades
+
+on:
+  schedule:
+    - cron: "17 7 * * 1-5"   # after KRX close (15:30 KST) ≈ 11:17 Dubai
+  workflow_dispatch:
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt yfinance
+      - run: python samsung.py
