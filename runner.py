@@ -45,6 +45,15 @@ def main():
                     telegram(f"⚠️ {name} error: {e}")
         time.sleep(300)
 
+    # send the daily report right after the session, so it no longer depends on a GitHub cron
+    if not clock_client.get_clock().is_open:
+        try:
+            import report
+            report.main()
+        except Exception as e:
+            print(f"[report error] {e}")
+            telegram(f"⚠️ الريبورت ماطلعش: {e}")
+
 
 if __name__ == "__main__":
     main()
