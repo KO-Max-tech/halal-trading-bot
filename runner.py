@@ -1,0 +1,50 @@
+"""Session runner: one GitHub job stays alive through the US session and runs the
+strategies itself, so late/dropped GitHub cron triggers no longer cost a trading day.
+Intraday every 5 min, swing every 60 min. Stops at market close or before GitHub's 6h job cap."""
+import time
+
+from bot import run_intraday, run_swing
+from common import load_config, load_whitelist, telegram, trading_client
+
+MAX_RUNTIME = 5 * 3600 + 40 * 60   # stay under GitHub's 6h job limit
+MAX_WAIT_FOR_OPEN = 2 * 3600       # if started early, wait up to 2h for the open
+
+
+def main():
+    cfg = load_config()
+    syms = load_whitelist(cfg)
+    clock_client = trading_client("intraday")
+    start = time.time()
+
+    clock = clock_client.get_clock()
+    if not clock.is_open:
+        wait = (clock.next_open - clock.timestamp).total_seconds()
+        if wait > MAX_WAIT_FOR_OPEN:
+            return print(f"market opens in {wait/3600:.1f}h — nothing to do")
+        print(f"waiting {wait/60:.0f} min for the open")
+        time.sleep(max(wait, 0) + 60)
+
+    last_swing, errors = 0.0, 0
+    while time.time() - start < MAX_RUNTIME:
+        if not clock_client.get_clock().is_open:
+            print("market closed — session done")
+            break
+        jobs = [("intraday", run_intraday)]
+        if time.time() - last_swing >= 3600 and cfg["strategies"]["swing"]["enabled"]:
+            jobs.append(("swing", run_swing))
+            last_swing = time.time()
+        for name, fn in jobs:
+            if not cfg["strategies"][name]["enabled"]:
+                continue
+            try:
+                fn(cfg, syms)
+            except Exception as e:  # keep the session alive; alert at most 3 times
+                errors += 1
+                print(f"[{name} error] {e}")
+                if errors <= 3:
+                    telegram(f"⚠️ {name} error: {e}")
+        time.sleep(300)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,21 +1,24 @@
 name: halal-trading-bot
 
+# GitHub cron is best-effort and can run hours late, so several start times are
+# scheduled; whichever starts first runs the whole session (runner.py), later ones queue
+# and simply continue until the close. All times UTC, off the busy :00 minute.
 on:
   schedule:
-    - cron: "35 14 * * 1-5"      # swing: once a day after US open
-    - cron: "*/10 14-20 * * 1-5" # intraday: every 10 min during US session
-    - cron: "15 21 * * 1-5"      # daily report after US close
+    - cron: "7 13 * * 1-5"    # session (waits for the open)
+    - cron: "37 14 * * 1-5"   # session backup
+    - cron: "7 16 * * 1-5"    # session backup
+    - cron: "7 18 * * 1-5"    # session backup
+    - cron: "23 21 * * 1-5"   # daily report
+    - cron: "53 23 * * 1-5"   # report backup (skipped if already sent)
   workflow_dispatch:
     inputs:
       task:
-        description: "swing | intraday | report"
+        description: "session | report"
         default: report
 
 permissions:
   contents: write
-
-concurrency:
-  group: bot-${{ github.event.schedule || github.event.inputs.task }}
 
 env:
   SWING_KEY: ${{ secrets.SWING_KEY }}
@@ -28,6 +31,10 @@ env:
 jobs:
   run:
     runs-on: ubuntu-latest
+    timeout-minutes: 355
+    concurrency:
+      group: ${{ (github.event.schedule == '23 21 * * 1-5' || github.event.schedule == '53 23 * * 1-5' || github.event.inputs.task == 'report') && 'report' || 'session' }}
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -39,16 +46,16 @@ jobs:
         id: pick
         run: |
           case "${{ github.event.schedule }}" in
-            "35 14 * * 1-5") echo "task=swing" >> $GITHUB_OUTPUT ;;
-            "*/10 14-20 * * 1-5") echo "task=intraday" >> $GITHUB_OUTPUT ;;
-            "15 21 * * 1-5") echo "task=report" >> $GITHUB_OUTPUT ;;
-            *) echo "task=${{ github.event.inputs.task }}" >> $GITHUB_OUTPUT ;;
+            "23 21 * * 1-5"|"53 23 * * 1-5") echo "task=report" >> $GITHUB_OUTPUT ;;
+            "") echo "task=${{ github.event.inputs.task }}" >> $GITHUB_OUTPUT ;;
+            *) echo "task=session" >> $GITHUB_OUTPUT ;;
           esac
       - name: Run
         run: |
           if [ "${{ steps.pick.outputs.task }}" = "report" ]; then python report.py
-          else python bot.py ${{ steps.pick.outputs.task }}; fi
+          else python runner.py; fi
       - name: Save logs
+        if: always()
         run: |
           git config user.name "bot" && git config user.email "bot@users.noreply.github.com"
           git add logs/ && git diff --cached --quiet || (git commit -m "logs $(date -u +%F_%H%M)" && git pull --rebase && git push)

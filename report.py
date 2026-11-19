@@ -22,7 +22,12 @@ def benchmark_return(cfg):
 
 def main():
     cfg = load_config()
-    today = dt.date.today().isoformat()
+    from zoneinfo import ZoneInfo
+    from common import LOGS
+    today = dt.datetime.now(ZoneInfo("America/New_York")).date().isoformat()  # trading date, not UTC date
+    eq_log = LOGS / "equity.csv"
+    if eq_log.exists() and any(l.startswith(today + ",") for l in eq_log.read_text().splitlines()):
+        return print(f"report for {today} already sent")
     lines = [f"📊 ريبورت {today}"]
     bench = benchmark_return(cfg)
     for name in ("swing", "intraday"):
