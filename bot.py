@@ -143,6 +143,8 @@ def run_intraday(cfg, symbols):
         return print("market closed")
 
     if (clock.next_close - clock.timestamp).total_seconds() / 60 <= p["close_before_minutes"]:
+        if not tc.get_all_positions():
+            return  # nothing open — don't log a duplicate end_of_day row every loop
         tc.close_all_positions(cancel_orders=True)
         return log_row("trades_intraday", {"time": now_utc().isoformat(), "symbol": "ALL",
                                            "action": "SELL", "reason": "end_of_day"})
