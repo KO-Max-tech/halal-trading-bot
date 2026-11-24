@@ -1,13 +1,28 @@
 """Session runner: one GitHub job stays alive through the US session and runs the
 strategies itself, so late/dropped GitHub cron triggers no longer cost a trading day.
 Intraday every 5 min, swing every 60 min. Stops at market close or before GitHub's 6h job cap."""
+import os
 import time
+
+import requests
 
 from bot import run_intraday, run_swing
 from common import load_config, load_whitelist, telegram, trading_client
 
 MAX_RUNTIME = 5 * 3600 + 40 * 60   # stay under GitHub's 6h job limit
 MAX_WAIT_FOR_OPEN = 2 * 3600       # if started early, wait up to 2h for the open
+
+
+def chain_next_run():
+    """Start a fresh session run before GitHub's 6h job cap (GITHUB_TOKEN may dispatch workflow_dispatch)."""
+    repo, token = os.environ.get("GITHUB_REPOSITORY"), os.environ.get("GITHUB_TOKEN")
+    if not repo or not token:
+        return False
+    r = requests.post(f"https://api.github.com/repos/{repo}/actions/workflows/bot.yml/dispatches",
+                      headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"},
+                      json={"ref": "main", "inputs": {"task": "session"}}, timeout=20)
+    print(f"chain dispatch: {r.status_code}")
+    return r.status_code == 204
 
 
 def main():
@@ -25,7 +40,15 @@ def main():
         time.sleep(max(wait, 0) + 60)
 
     last_swing, errors = 0.0, 0
-    while time.time() - start < MAX_RUNTIME:
+    while True:
+        if time.time() - start >= MAX_RUNTIME:
+            if clock_client.get_clock().is_open:
+                if chain_next_run():
+                    return print("runtime cap reached — next run chained, it continues the session")
+                # couldn't chain: keep the intraday rule (never hold overnight) before leaving
+                clock_client.close_all_positions(cancel_orders=True)
+                telegram("⚠️ الجلسة وقفت قبل الإغلاق ومقدرتش تكمّل — قفلت صفقات Intraday احتياطي.")
+            break
         if not clock_client.get_clock().is_open:
             print("market closed — session done")
             break

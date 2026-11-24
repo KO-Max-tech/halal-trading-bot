@@ -19,6 +19,7 @@ on:
 
 permissions:
   contents: write
+  actions: write   # runner.py chains the next session run before the 6h cap
 
 env:
   SWING_KEY: ${{ secrets.SWING_KEY }}
@@ -27,6 +28,7 @@ env:
   INTRADAY_SECRET: ${{ secrets.INTRADAY_SECRET }}
   TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
   TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
 jobs:
   run:

@@ -20,11 +20,23 @@ def benchmark_return(cfg):
     return (c.iloc[-1] / base - 1) * 100
 
 
+def last_session_date():
+    """Most recent trading day whose session has started (works after midnight NY too)."""
+    from zoneinfo import ZoneInfo
+    from alpaca.trading.requests import GetCalendarRequest
+    ny = ZoneInfo("America/New_York")
+    now = dt.datetime.now(ny)
+    cal = trading_client("swing").get_calendar(GetCalendarRequest(start=now.date() - dt.timedelta(days=10),
+                                                                  end=now.date()))
+    started = [c.date for c in cal if dt.datetime.combine(c.date, c.open.time() if hasattr(c.open, "time") else c.open, ny) <= now]
+    return started[-1] if started else now.date()
+
+
 def main():
     cfg = load_config()
     from zoneinfo import ZoneInfo
     from common import LOGS
-    today = dt.datetime.now(ZoneInfo("America/New_York")).date().isoformat()  # trading date, not UTC date
+    today = last_session_date().isoformat()  # the session this report covers
     eq_log = LOGS / "equity.csv"
     if eq_log.exists() and any(l.startswith(today + ",") for l in eq_log.read_text().splitlines()):
         return print(f"report for {today} already sent")
