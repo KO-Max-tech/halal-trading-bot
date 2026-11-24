@@ -37,6 +37,8 @@
 | `details.py` | الريبورت التعليمي: كل صفقة ليه اتعملت وليه اتقفلت + أخبار الأسهم |
 | `samsung.py` | سعر سامسونج 005930.KS بالعربي البسيط (Yahoo) |
 | `watch.py` + `watchlist.yaml` | متابعة ANT مقارنة بسعر الطرح ٨٣$ |
+| `journal.py` | بيجمع كل الصفقات المنفذة من Alpaca (شراء+بيع، المكسب، السبب) في `logs/journal.json` |
+| `build_html.py` + `report_template.html` | بيبني `logs/report.html` (دفتر الصفقات) بعد كل ريبورت يومي |
 | `logs/` | `trades_swing.csv`, `trades_intraday.csv`, `equity.csv` (بيتعملهم commit أوتوماتيك) |
 
 ### الاستراتيجيتين
@@ -50,6 +52,8 @@
 - ⚠️ المهمة دي ممكن تفشل لما حد استخدام Claude يخلص (حصل يوم 24 نوفمبر). **الحل المقترح:** cron-job.org يعمل POST على
   `https://api.github.com/repos/KO-Max-tech/halal-trading-bot/actions/workflows/bot.yml/dispatches`
   بـ fine-grained PAT (صلاحية Actions: write على الـ repo ده بس) وbody: `{"ref":"main","inputs":{"task":"session"}}`.
+
+صفحة **دفتر صفقات البوت**: https://claude.ai/artifact/MWyZW7npFQomu2nEP5aBTf ، بتتحدث كل يوم الساعة ٧:٤٣ الصبح دبي (الثلاثاء للسبت) بمهمة "تحديث دفتر صفقات البوت" (`trig_01S2mXY163BFBqR3U9ZuGLG4`). كمان فيه رسالة تليجرام مع كل صفقة شراء وبيع.
 
 مهام Claude التانية: تقرير مبيعات سامسونج موبايل اليومي ١١:٣٧ دبي (`trig_01X1md6CNXTgiTXBcdEwZjeM`)، والمراجعة الأسبوعية السبت ١١:٢٣ دبي، وتذكير مراجعة القائمة الشرعية 14 فبراير 2027.
 
