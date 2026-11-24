@@ -33,6 +33,11 @@ def last_session_date():
 
 
 def main():
+    try:  # trade journal for the HTML report; never block the Telegram report
+        import journal
+        journal.build()
+    except Exception as e:  # noqa: BLE001
+        print(f"[journal error] {e}")
     cfg = load_config()
     from zoneinfo import ZoneInfo
     from common import LOGS

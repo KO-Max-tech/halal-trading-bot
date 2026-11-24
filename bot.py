@@ -41,6 +41,16 @@ def close(tc, symbol, reason, strategy):
     tc.close_position(symbol)
     log_row(f"trades_{strategy}", {"time": now_utc().isoformat(), "symbol": symbol,
                                    "action": "SELL", "reason": reason})
+    alert(strategy, symbol, "SELL", reason)
+
+
+def alert(strategy, symbol, action, reason):
+    """Telegram ping for every trade so Khaled sees it live. Never breaks trading."""
+    icon = "🟢 شراء" if action == "BUY" else "🔴 بيع"
+    try:
+        telegram(f"{icon} [{strategy}] {symbol}\n{reason}")
+    except Exception as e:  # noqa: BLE001
+        print(f"[alert failed] {e}")
 
 
 # ================= SWING =================
@@ -111,6 +121,7 @@ def run_swing(cfg, symbols):
                     price * (1 - p["stop_loss_pct"]), TimeInForce.GTC)
         log_row("trades_swing", {"time": now_utc().isoformat(), "symbol": sym,
                                  "action": "BUY", "reason": f"rsi={r:.1f} qty={qty} px={price:.2f}"})
+        alert("swing", sym, "BUY", f"{qty} سهم بسعر {price:.2f}$ | وقف {price*(1-p['stop_loss_pct']):.2f} | هدف {price*(1+p['take_profit_pct']):.2f}")
 
 
 # ================= INTRADAY =================
@@ -146,8 +157,9 @@ def run_intraday(cfg, symbols):
         if not tc.get_all_positions():
             return  # nothing open — don't log a duplicate end_of_day row every loop
         tc.close_all_positions(cancel_orders=True)
-        return log_row("trades_intraday", {"time": now_utc().isoformat(), "symbol": "ALL",
-                                           "action": "SELL", "reason": "end_of_day"})
+        log_row("trades_intraday", {"time": now_utc().isoformat(), "symbol": "ALL",
+                                    "action": "SELL", "reason": "end_of_day"})
+        return alert("intraday", "ALL", "SELL", "قفل كل الصفقات قبل الإغلاق")
     acct = tc.get_account()
     if daily_loss_hit(acct, risk["daily_loss_limit_pct"]):
         tc.close_all_positions(cancel_orders=True)
@@ -181,6 +193,7 @@ def run_intraday(cfg, symbols):
         buys_today.append(sym)
         log_row("trades_intraday", {"time": now_utc().isoformat(), "symbol": sym, "action": "BUY",
                                     "reason": f"ORB qty={qty} px={entry:.2f} sl={stop:.2f} tp={target:.2f}"})
+        alert("intraday", sym, "BUY", f"{qty} سهم بسعر {entry:.2f}$ | وقف {stop:.2f} | هدف {target:.2f}")
 
 
 if __name__ == "__main__":
