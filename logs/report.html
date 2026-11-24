@@ -1,0 +1,257 @@
+<title>دفتر صفقات البوت</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: a trading ledger — summary strip, daily P/L bars against the $100 line, then day-by-day trade cards with plain-Arabic reasons. */
+:root {
+  --bg: #f3f5f4; --surface: #ffffff; --fg: #15201d; --muted: #5f6d69; --line: #dbe2df;
+  --accent: #2f4a9a; --accent-soft: #e6eaf6;
+  --gain: #17834a; --gain-soft: #e3f3ea; --loss: #c13a3a; --loss-soft: #f8e5e5; --warn: #9a6a00; --warn-soft: #fbf1d9;
+  --sans: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0e1413; --surface: #161e1c; --fg: #e3ebe8; --muted: #93a29d; --line: #2a3532;
+  --accent: #9fb2f0; --accent-soft: #1f2840;
+  --gain: #4cc882; --gain-soft: #14291e; --loss: #f07a7a; --loss-soft: #2e1818; --warn: #e8b84a; --warn-soft: #2c2412; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0e1413; --surface: #161e1c; --fg: #e3ebe8; --muted: #93a29d; --line: #2a3532;
+  --accent: #9fb2f0; --accent-soft: #1f2840;
+  --gain: #4cc882; --gain-soft: #14291e; --loss: #f07a7a; --loss-soft: #2e1818; --warn: #e8b84a; --warn-soft: #2c2412; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 15px; line-height: 1.65; }
+.wrap { max-width: 860px; margin: 0 auto; padding-block: 28px 56px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 28px; }
+h1, h2, h3 { margin: 0; text-wrap: balance; line-height: 1.3; }
+h1 { font-size: 1.75rem; font-weight: 700; }
+h2 { font-size: 1.2rem; font-weight: 700; }
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums; direction: ltr; unicode-bidi: isolate; display: inline-block; }
+.muted { color: var(--muted); }
+header { display: grid; gap: 6px; }
+.tag { display: inline-flex; align-items: center; gap: 6px; font-size: .8rem; padding: 2px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-weight: 600; width: fit-content; }
+.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 720px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px; display: grid; gap: 4px; min-width: 0; }
+.kpi .label { font-size: .8rem; color: var(--muted); }
+.kpi .value { font-size: 1.35rem; font-weight: 600; }
+.kpi .sub { font-size: .78rem; color: var(--muted); }
+.pos { color: var(--gain); } .neg { color: var(--loss); }
+section { display: grid; gap: 14px; }
+.chart { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px; overflow-x: auto; }
+.chart svg { display: block; width: 100%; min-width: 360px; height: auto; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.filters button { font: inherit; font-size: .85rem; padding: 4px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); cursor: pointer; }
+.filters button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+.filters button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.day { display: grid; gap: 10px; }
+.day-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+.trade { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: grid; gap: 12px; min-width: 0; }
+.t-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.sym { font-family: var(--mono); font-size: 1.15rem; font-weight: 500; }
+.pill { font-size: .75rem; font-weight: 600; padding: 1px 9px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+.pnl { font-size: 1.15rem; font-weight: 600; }
+.legs { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px 16px; font-size: .9rem; }
+.legs div { display: grid; gap: 0; }
+.legs .k { font-size: .75rem; color: var(--muted); }
+.why { display: grid; gap: 8px; font-size: .92rem; }
+.why p { margin: 0; }
+.why b { font-weight: 600; }
+.note { font-size: .85rem; padding: 8px 12px; border-radius: 8px; background: var(--warn-soft); color: var(--warn); }
+.explain { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 720px) { .explain { grid-template-columns: 1fr; } }
+.explain article { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: grid; gap: 8px; min-width: 0; }
+.explain ul, dl { margin: 0; padding-inline-start: 18px; }
+dl { padding: 0; display: grid; gap: 8px; }
+dt { font-weight: 600; } dd { margin: 0; color: var(--muted); }
+.empty { color: var(--muted); padding: 12px 0; }
+footer { font-size: .8rem; color: var(--muted); }
+@media (prefers-reduced-motion: no-preference) { .trade { transition: border-color .15s; } .trade:hover { border-color: var(--accent); } }
+</style>
+
+<div class="wrap" dir="rtl" lang="ar">
+  <header>
+    <span class="tag">فلوس وهمية · تجربة ٣ شهور</span>
+    <h1>دفتر صفقات البوت</h1>
+    <div class="muted" id="updated"></div>
+  </header>
+
+  <div class="kpis" id="kpis"></div>
+
+  <section>
+    <h2>الحساب كسب ولا خسر كام كل يوم</h2>
+    <p class="muted" style="margin:0">اليوم هنا = يوم التداول في أمريكا (بيبدأ ٦:٣٠ م وبيخلص ١ ص بتوقيت دبي). الحسابين مع بعض (Swing + Intraday). الخط المتقطع هو هدفنا: ١٠٠$ في اليوم.</p>
+    <div class="chart" id="chart"></div>
+  </section>
+
+  <section>
+    <h2>الصفقات يوم بيوم</h2>
+    <div class="filters" role="group" aria-label="فلتر الاستراتيجية">
+      <button type="button" id="f-all" data-f="all" aria-pressed="true">الكل</button>
+      <button type="button" id="f-swing" data-f="swing" aria-pressed="false">Swing</button>
+      <button type="button" id="f-intraday" data-f="intraday" aria-pressed="false">Intraday</button>
+    </div>
+    <div id="open"></div>
+    <div id="days" style="display:grid;gap:22px"></div>
+  </section>
+
+  <section>
+    <h2>الاستراتيجيتين ببساطة</h2>
+    <div class="explain">
+      <article>
+        <h3>Swing <span class="muted" style="font-weight:400">(بيمسك السهم أيام)</span></h3>
+        <p style="margin:0">بيدوّر على سهم <b>ماشي في طلوع</b> على المدى المتوسط، ونزل نزلة صغيرة، وبدأ يرجع يطلع تاني. بيشتري في النزلة دي.</p>
+        <ul>
+          <li>يشتري: السعر فوق متوسط آخر <span id="c-trend"></span> يوم، وRSI كان تحت <span id="c-rsi"></span> وبدأ يطلع.</li>
+          <li>يبيع لو: خسر <span id="c-sl"></span> (وقف)، أو كسب <span id="c-tp"></span> (هدف)، أو قفل تحت متوسط <span id="c-exit"></span> يوم، أو عدّى <span id="c-hold"></span> أيام.</li>
+        </ul>
+      </article>
+      <article>
+        <h3>Intraday ORB <span class="muted" style="font-weight:400">(بيشتري ويبيع في نفس اليوم)</span></h3>
+        <p style="margin:0">أول <span id="c-or"></span> دقيقة بعد الفتح بيحددوا "النطاق": أعلى وأقل سعر. لو السعر <b>كسر أعلى نقطة</b> بفوليوم أعلى من المتوسط، يبقى فيه قوة شرا فبيشتري.</p>
+        <ul>
+          <li>الوقف = أقل نقطة في النطاق. الهدف = ضعف المسافة دي فوق سعر الشرا.</li>
+          <li>أقصى ٣ صفقات في اليوم، وبيقفل كل حاجة قبل الإغلاق بربع ساعة.</li>
+        </ul>
+      </article>
+    </div>
+  </section>
+
+  <section>
+    <h2>كلمات هتقابلها</h2>
+    <dl>
+      <dt>SMA (المتوسط المتحرك)</dt><dd>متوسط سعر الإغلاق لآخر عدد أيام. لو السعر فوقه يبقى الاتجاه صاعد غالباً.</dd>
+      <dt>RSI</dt><dd>مقياس من ٠ لـ ١٠٠ لسرعة الطلوع والنزول. تحت ٣٠–٤٠ يعني السهم نزل كتير مؤخراً، وفوق ٧٠ يعني طلع كتير.</dd>
+      <dt>الوقف (Stop loss)</dt><dd>سعر لو السهم نزل له بنبيع أوتوماتيك علشان الخسارة متكبرش.</dd>
+      <dt>الهدف (Take profit)</dt><dd>سعر لو السهم وصله بنبيع ونحجز المكسب.</dd>
+      <dt>SPUS</dt><dd>صندوق أسهم أمريكية متوافق مع الشريعة. لو البوت مكسبش أكتر منه، يبقى أسهل نشتري الصندوق ونرتاح.</dd>
+    </dl>
+  </section>
+
+  <footer id="foot"></footer>
+</div>
+
+<script>
+const DATA = {"generated": "2026-11-24T21:56+00:00", "starting_equity": 100000, "benchmark": "SPUS", "trades": [{"strategy": "intraday", "symbol": "JNJ", "qty": 36.0, "entry_px": 275.75, "entry_time": "2026-11-24T19:10:04.670941+00:00", "entry_reason": "ORB qty=36 px=275.86 sl=268.38 tp=290.81", "exit_px": 276.27, "exit_time": "2026-11-24T20:50:46.667797+00:00", "exit_reason": "end_of_day", "pnl": 18.72, "pnl_pct": 0.19}, {"strategy": "intraday", "symbol": "HD", "qty": 28.0, "entry_px": 345.38, "entry_time": "2026-11-23T15:16:03.058850+00:00", "entry_reason": "ORB qty=28 px=345.04 sl=339.56 tp=356.01", "exit_px": 352.762143, "exit_time": "2026-11-24T20:45:28.567321+00:00", "exit_reason": "end_of_day", "pnl": 206.7, "pnl_pct": 2.14}, {"strategy": "intraday", "symbol": "XOM", "qty": 62.0, "entry_px": 161.23, "entry_time": "2026-11-20T18:56:36.314184+00:00", "entry_reason": "ORB qty=62 px=161.13 sl=158.68 tp=166.05", "exit_px": 158.71, "exit_time": "2026-11-24T20:45:26.643838+00:00", "exit_reason": "end_of_day", "pnl": -156.24, "pnl_pct": -1.56}, {"strategy": "intraday", "symbol": "LLY", "qty": 7.0, "entry_px": 1374.7, "entry_time": "2026-11-23T16:06:07.547363+00:00", "entry_reason": "ORB qty=7 px=1374.40 sl=1352.08 tp=1419.04", "exit_px": 1409.95, "exit_time": "2026-11-24T20:45:25.424423+00:00", "exit_reason": "end_of_day", "pnl": 246.75, "pnl_pct": 2.56}, {"strategy": "swing", "symbol": "TSLA", "qty": 26.0, "entry_px": 385.711154, "entry_time": "2026-11-23T14:36:49.165859+00:00", "entry_reason": "rsi=49.7 qty=26 px=377.11", "exit_px": 382.046923, "exit_time": "2026-11-24T20:20:18.031052+00:00", "exit_reason": "below_sma20", "pnl": -95.27, "pnl_pct": -0.95}, {"strategy": "intraday", "symbol": "HD", "qty": 29.0, "entry_px": 337.71931, "entry_time": "2026-11-19T16:55:56.753131+00:00", "entry_reason": "ORB qty=29 px=337.34 sl=332.36 tp=347.31", "exit_px": 337.067241, "exit_time": "2026-11-19T20:46:09.071172+00:00", "exit_reason": "end_of_day", "pnl": -18.91, "pnl_pct": -0.19}], "open": [], "equity": [{"date": "2026-11-18", "strategy": "swing", "equity": "100000.0", "day_pnl": "0.0", "total_pct": "0.0", "benchmark_pct": "0.18", "open_positions": "0"}, {"date": "2026-11-18", "strategy": "intraday", "equity": "100000.0", "day_pnl": "0.0", "total_pct": "0.0", "benchmark_pct": "0.18", "open_positions": "0"}, {"date": "2026-11-19", "strategy": "swing", "equity": "100000.0", "day_pnl": "0.0", "total_pct": "0.0", "benchmark_pct": "-1.94", "open_positions": "0"}, {"date": "2026-11-19", "strategy": "intraday", "equity": "99981.09", "day_pnl": "-18.91", "total_pct": "-0.02", "benchmark_pct": "-1.94", "open_positions": "0"}, {"date": "2026-11-20", "strategy": "swing", "equity": "100000.0", "day_pnl": "0.0", "total_pct": "0.0", "benchmark_pct": "-6.75", "open_positions": "0"}, {"date": "2026-11-20", "strategy": "intraday", "equity": "99929.41", "day_pnl": "-51.46", "total_pct": "-0.07", "benchmark_pct": "-6.75", "open_positions": "1"}, {"date": "2026-11-23", "strategy": "swing", "equity": "100037.93", "day_pnl": "37.93", "total_pct": "0.04", "benchmark_pct": "-0.85", "open_positions": "1"}, {"date": "2026-11-23", "strategy": "intraday", "equity": "99735.51", "day_pnl": "-168.47", "total_pct": "-0.26", "benchmark_pct": "-0.85", "open_positions": "3"}, {"date": "2026-11-24", "strategy": "swing", "equity": "99904.72", "day_pnl": "-88.74", "total_pct": "-0.1", "benchmark_pct": "-1.99", "open_positions": "0"}, {"date": "2026-11-24", "strategy": "intraday", "equity": "100296.78", "day_pnl": "636.05", "total_pct": "0.3", "benchmark_pct": "-1.99", "open_positions": "0"}], "params": {"enabled": true, "opening_range_minutes": 30, "reward_risk": 2.0, "min_risk_pct": 0.003, "max_risk_pct": 0.03, "close_before_minutes": 15, "max_trades_per_day": 3, "sma_trend": 50, "sma_exit": 20, "rsi_period": 14, "rsi_entry_max": 40, "stop_loss_pct": 0.05, "take_profit_pct": 0.1, "max_hold_days": 10}};
+(function () {
+  const D = DATA || { trades: [], open: [], equity: [], params: {}, starting_equity: 100000, benchmark: "SPUS" };
+  const P = D.params || {};
+  const $ = (id) => document.getElementById(id);
+  const fmt$ = (v, sign = true) => (sign && v > 0 ? "+" : v < 0 ? "−" : "") + "$" + Math.abs(v).toLocaleString("en-US", { maximumFractionDigits: 2, minimumFractionDigits: Math.abs(v) < 1000 ? 2 : 0 });
+  const fmtPct = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(2) + "%";
+  const cls = (v) => (v > 0 ? "pos" : v < 0 ? "neg" : "");
+  const n = (v) => `<span class="num">${v}</span>`;
+  const TZ = "Asia/Dubai";
+  const dayKey = (iso) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso));
+  const dayLabel = (key) => new Intl.DateTimeFormat("ar-EG", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" }).format(new Date(key + "T12:00:00Z"));
+  const time = (iso) => new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(iso));
+  const shortDay = (iso) => new Intl.DateTimeFormat("ar-EG", { timeZone: TZ, day: "numeric", month: "short" }).format(new Date(iso));
+  const kv = (s) => Object.fromEntries((s || "").split(/\s+/).map((x) => x.split("=")).filter((x) => x.length === 2));
+  const pct = (x) => Math.round(x * 100) + "٪";
+
+  ["trend", "rsi", "exit", "hold", "or"].forEach((k) => { const m = { trend: P.sma_trend, rsi: P.rsi_entry_max, exit: P.sma_exit, hold: P.max_hold_days, or: P.opening_range_minutes }[k]; $("c-" + k).textContent = m ?? "؟"; });
+  $("c-sl").textContent = P.stop_loss_pct != null ? pct(P.stop_loss_pct) : "؟";
+  $("c-tp").textContent = P.take_profit_pct != null ? pct(P.take_profit_pct) : "؟";
+
+  function whyBuy(t) {
+    const r = kv(t.entry_reason);
+    if (t.strategy === "swing") {
+      return `السهم كان في <b>اتجاه صاعد</b> (سعره فوق متوسط آخر ${P.sma_trend ?? 50} يوم)، ونزل نزلة صغيرة (RSI كان تحت ${P.rsi_entry_max ?? 40}) وبدأ يرجع يطلع. RSI وقت الإشارة كان ${n(r.rsi ?? "؟")}. الوقف اتحط عند −${pct(P.stop_loss_pct ?? .05)} والهدف عند +${pct(P.take_profit_pct ?? .10)}.`;
+    }
+    if (r.sl && r.tp) {
+      const risk = (+r.px - +r.sl).toFixed(2);
+      return `في أول ${P.opening_range_minutes ?? 30} دقيقة بعد الفتح، السعر <b>كسر أعلى نقطة</b> وصلها بفوليوم أعلى من المتوسط، وده معناه إن فيه قوة شرا. الوقف عند ${n("$" + r.sl)} (أقل نقطة في النطاق، يعني مخاطرة ${n("$" + risk)} للسهم)، والهدف عند ${n("$" + r.tp)} (ضعف المخاطرة).`;
+    }
+    return t.entry_reason || "مفيش سبب متسجل.";
+  }
+  function whySell(t) {
+    const r = t.exit_reason || "";
+    if (r === "take_profit") return `<b>وصل للهدف</b>، فاتباع أوتوماتيك واتحجز المكسب.`;
+    if (r === "stop_loss") return `<b>ضرب الوقف</b>، فاتباع أوتوماتيك علشان الخسارة متكبرش. ده جزء طبيعي من الخطة.`;
+    if (r === "end_of_day") return `<b>قفل قبل إغلاق السوق</b> بربع ساعة. Intraday ممنوع يبات بصفقة لتاني يوم.`;
+    if (r.startsWith("below_sma")) return `السهم <b>قفل تحت متوسط ${P.sma_exit ?? 20} يوم</b>، يعني الطلوع ضعف، فخرجنا قبل ما ينزل أكتر.`;
+    if (r.includes("max_hold") || r.includes("hold")) return `<b>عدّى ${P.max_hold_days ?? 10} أيام</b> من غير ما يوصل للهدف ولا الوقف، فقفلناه علشان الفلوس متتحبسش.`;
+    if (r === "manual") return `اتقفل من غير سبب متسجل في البوت (قفل يدوي أو من Alpaca).`;
+    return r;
+  }
+  function heldText(t) {
+    const h = (new Date(t.exit_time) - new Date(t.entry_time)) / 36e5;
+    if (h < 24) return h < 1 ? Math.round(h * 60) + " دقيقة" : h.toFixed(1).replace(".0", "") + " ساعة";
+    return Math.round(h / 24) + " يوم";
+  }
+  const overnight = (t) => t.strategy === "intraday" && dayKey(t.entry_time) !== dayKey(t.exit_time);
+
+  // KPIs
+  const trades = D.trades || [];
+  const realized = trades.reduce((s, t) => s + t.pnl, 0);
+  const wins = trades.filter((t) => t.pnl > 0).length;
+  const eqByDate = {};
+  (D.equity || []).forEach((r) => { (eqByDate[r.date] ||= { eq: 0, day: 0, bench: +r.benchmark_pct, n: 0 }); eqByDate[r.date].eq += +r.equity; eqByDate[r.date].day += +r.day_pnl; eqByDate[r.date].bench = +r.benchmark_pct; eqByDate[r.date].n++; });
+  const dates = Object.keys(eqByDate).sort();
+  const last = dates.length ? eqByDate[dates[dates.length - 1]] : null;
+  const accounts = last ? last.n : 2;
+  const totalEq = last ? last.eq : D.starting_equity * accounts;
+  const totalPnl = totalEq - D.starting_equity * accounts;
+  const tradingDays = Math.max(dates.filter((d) => d > dates[0]).length, 1);
+  const perDay = totalPnl / tradingDays;
+  const totalPct = (totalPnl / (D.starting_equity * accounts)) * 100;
+  const bench = last ? last.bench : 0;
+  $("kpis").innerHTML = [
+    ["المكسب المحقق من الصفقات المقفولة", `<span class="${cls(realized)}">${n(fmt$(realized))}</span>`, `${n(trades.length)} صفقة مقفولة`],
+    ["الصفقات الكسبانة", n(trades.length ? Math.round((wins / trades.length) * 100) + "%" : "—"), `${n(wins)} كسبانة من ${n(trades.length)}`],
+    ["متوسط اليوم مقابل الهدف", `<span class="${cls(perDay)}">${n(fmt$(perDay))}</span>`, `الهدف ${n("$100")} · على مدار ${n(tradingDays)} يوم تداول`],
+    [`الحساب مقابل ${D.benchmark}`, `<span class="${cls(totalPct - bench)}">${n(fmtPct(totalPct))}</span>`, `${D.benchmark}: ${n(fmtPct(bench))} من البداية`],
+  ].map(([l, v, s]) => `<div class="kpi"><span class="label">${l}</span><span class="value">${v}</span><span class="sub">${s}</span></div>`).join("");
+
+  // Chart: daily account P/L vs $100 target
+  (function chart() {
+    const pts = dates.filter((d) => d > dates[0]).map((d) => ({ d, v: eqByDate[d].day }));
+    if (!pts.length) { $("chart").innerHTML = '<div class="empty">لسه مفيش أيام تداول.</div>'; return; }
+    const W = 640, H = 220, padL = 52, padR = 12, padT = 14, padB = 34;
+    const vals = pts.map((p) => p.v).concat([100, 0]);
+    let max = Math.max(...vals), min = Math.min(...vals);
+    const step = Math.pow(10, Math.floor(Math.log10(Math.max(max - min, 1)))) * (((max - min) / Math.pow(10, Math.floor(Math.log10(Math.max(max - min, 1))))) > 5 ? 2 : 1);
+    max = Math.ceil(max / step) * step; min = Math.floor(min / step) * step;
+    const y = (v) => padT + (max - v) / (max - min || 1) * (H - padT - padB);
+    const bw = Math.min(46, (W - padL - padR) / pts.length * 0.6);
+    const x = (i) => padL + (i + 0.5) * (W - padL - padR) / pts.length;
+    let g = "";
+    for (let v = min; v <= max + 1e-9; v += step) g += `<line x1="${padL}" x2="${W - padR}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="1"/><text x="${padL - 8}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="var(--muted)" font-family="IBM Plex Mono, monospace">${v < 0 ? "−" : ""}$${Math.abs(v)}</text>`;
+    const bars = pts.map((p, i) => { const y0 = y(0), y1 = y(p.v); return `<rect x="${x(i) - bw / 2}" y="${Math.min(y0, y1)}" width="${bw}" height="${Math.max(Math.abs(y1 - y0), 1)}" rx="3" fill="${p.v >= 0 ? "var(--gain)" : "var(--loss)"}"><title>${p.d}: ${fmt$(p.v)}</title></rect><text x="${x(i)}" y="${p.v >= 0 ? y1 - 5 : y1 + 13}" text-anchor="middle" font-size="11" fill="var(--fg)" font-family="IBM Plex Mono, monospace">${fmt$(p.v).replace(".00", "")}</text><text x="${x(i)}" y="${H - 12}" text-anchor="middle" font-size="11" fill="var(--muted)">${new Intl.DateTimeFormat("ar-EG", { timeZone: "UTC", day: "numeric", month: "short" }).format(new Date(p.d + "T12:00:00Z"))}</text>`; }).join("");
+    const target = `<line x1="${padL}" x2="${W - padR}" y1="${y(100)}" y2="${y(100)}" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="5 4"/><text x="${W - padR}" y="${y(100) - 5}" text-anchor="end" font-size="11" fill="var(--accent)">الهدف ١٠٠$</text>`;
+    $("chart").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="مكسب وخسارة الحساب اليومي" direction="ltr">${g}<line x1="${padL}" x2="${W - padR}" y1="${y(0)}" y2="${y(0)}" stroke="var(--muted)" stroke-width="1"/>${target}${bars}</svg>`;
+  })();
+
+  // Trades by day
+  let filter = "all";
+  try { filter = localStorage.getItem("journal-filter") || "all"; } catch (e) {}
+  function card(t) {
+    const invested = t.qty * t.entry_px;
+    return `<article class="trade">
+      <div class="t-top"><div style="display:flex;gap:10px;align-items:center"><span class="sym">${t.symbol}</span><span class="pill">${t.strategy === "swing" ? "Swing" : "Intraday"}</span></div>
+      <div class="pnl ${cls(t.pnl)}">${n(fmt$(t.pnl))} <span style="font-size:.85rem">${n(fmtPct(t.pnl_pct))}</span></div></div>
+      <div class="legs">
+        <div><span class="k">شراء</span><span>${shortDay(t.entry_time)} · ${n(time(t.entry_time))} · ${n(t.qty)} سهم بـ ${n("$" + t.entry_px.toFixed(2))}</span></div>
+        <div><span class="k">بيع</span><span>${shortDay(t.exit_time)} · ${n(time(t.exit_time))} · بـ ${n("$" + t.exit_px.toFixed(2))}</span></div>
+        <div><span class="k">الفلوس اللي دخلت الصفقة · المدة</span><span>${n("$" + Math.round(invested).toLocaleString("en-US"))} · ${heldText(t)}</span></div>
+      </div>
+      <div class="why"><p><b>ليه اشترينا؟</b> ${whyBuy(t)}</p><p><b>ليه بعنا؟</b> ${whySell(t)}</p></div>
+      ${overnight(t) ? `<div class="note">الصفقة دي باتت لتاني يوم وده غلط في Intraday. السبب كان مشكلة حد الـ ٦ ساعات في GitHub واتصلحت يوم ٢٤ نوفمبر.</div>` : ""}
+    </article>`;
+  }
+  function render() {
+    document.querySelectorAll(".filters button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.f === filter)));
+    const list = trades.filter((t) => filter === "all" || t.strategy === filter);
+    const open = (D.open || []).filter((t) => filter === "all" || t.strategy === filter);
+    $("open").innerHTML = open.length ? `<div class="day"><div class="day-head"><h3>صفقات لسه مفتوحة</h3><span class="muted">${n(open.length)}</span></div>${open.map((t) => `<article class="trade"><div class="t-top"><div style="display:flex;gap:10px;align-items:center"><span class="sym">${t.symbol}</span><span class="pill">${t.strategy === "swing" ? "Swing" : "Intraday"}</span></div><div class="pnl ${cls(t.pnl)}">${n(fmt$(t.pnl))} <span style="font-size:.85rem">${n(fmtPct(t.pnl_pct))}</span></div></div><div class="legs"><div><span class="k">شراء</span><span>${shortDay(t.entry_time)} · ${n(time(t.entry_time))} · ${n(t.qty)} سهم بـ ${n("$" + t.entry_px.toFixed(2))}</span></div><div><span class="k">السعر دلوقتي</span><span>${n("$" + t.current_px.toFixed(2))} (مكسب/خسارة على الورق)</span></div></div><div class="why"><p><b>ليه اشترينا؟</b> ${whyBuy(t)}</p></div></article>`).join("")}</div>` : "";
+    const groups = {};
+    list.forEach((t) => (groups[dayKey(t.exit_time)] ||= []).push(t));
+    const keys = Object.keys(groups).sort().reverse();
+    $("days").innerHTML = keys.length ? keys.map((k) => { const s = groups[k].reduce((a, t) => a + t.pnl, 0); return `<div class="day"><div class="day-head"><h3>${dayLabel(k)}</h3><span>${n(groups[k].length)} صفقة · <span class="${cls(s)}">${n(fmt$(s))}</span></span></div>${groups[k].map(card).join("")}</div>`; }).join("") : '<div class="empty">مفيش صفقات مقفولة للفلتر ده لسه.</div>';
+  }
+  document.querySelectorAll(".filters button").forEach((b) => b.addEventListener("click", () => { filter = b.dataset.f; try { localStorage.setItem("journal-filter", filter); } catch (e) {} render(); }));
+  render();
+
+  const gen = D.generated ? new Intl.DateTimeFormat("ar-EG", { timeZone: TZ, weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(new Date(D.generated)) : "—";
+  $("updated").textContent = "آخر تحديث: " + gen + " (بتوقيت دبي)";
+  $("foot").textContent = "كل الأوقات بتوقيت دبي. الأسعار من تنفيذ Alpaca الفعلي (paper). المكسب المحقق = (سعر البيع − سعر الشراء) × عدد الأسهم.";
+})();
+</script>

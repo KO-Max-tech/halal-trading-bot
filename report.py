@@ -33,6 +33,17 @@ def last_session_date():
 
 
 def main():
+    try:
+        _main()
+    finally:  # HTML journal page, even when the Telegram report was already sent
+        try:
+            import build_html
+            build_html.build()
+        except Exception as e:  # noqa: BLE001
+            print(f"[html error] {e}")
+
+
+def _main():
     try:  # trade journal for the HTML report; never block the Telegram report
         import journal
         journal.build()
