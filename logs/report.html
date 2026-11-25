@@ -94,6 +94,28 @@ footer { font-size: .8rem; color: var(--muted); }
   </section>
 
   <section>
+    <h2>البوت شغال إزاي ومنين</h2>
+    <div class="explain">
+      <article>
+        <h3>Alpaca <span class="muted" style="font-weight:400">(الوسيط)</span></h3>
+        <p style="margin:0">شركة وساطة أمريكية للأسهم، معمولة للبوتات والبرامج. منها بناخد الأسعار والأخبار، وعليها بتتنفذ الصفقات. إحنا شغالين على <b>حساب تجريبي (Paper)</b>: الأسعار والتنفيذ حقيقيين، بس الفلوس وهمية (١٠٠ ألف$ لكل استراتيجية).</p>
+        <p style="margin:0" class="muted">تقدر تشوف الحسابين بنفسك من موقع alpaca.markets أو تطبيق Alpaca على الموبايل، وتختار Paper Trading.</p>
+      </article>
+      <article>
+        <h3>GitHub Actions <span class="muted" style="font-weight:400">(السيرفر)</span></h3>
+        <p style="margin:0">سيرفر مجاني بيشغّل كود البوت كل يوم من فتح السوق الأمريكي لقفله (٦:٣٠ م لحد ١ ص بتوقيت دبي). البوت بيبص على الأسهم كل ٥ دقايق في Intraday، وكل ساعة في Swing.</p>
+        <p style="margin:0" class="muted">بعد القفل: ريبورت على تليجرام (بوت "100$ Project")، والصفحة دي بتتحدث الصبح.</p>
+      </article>
+    </div>
+  </section>
+
+  <section>
+    <h2>الأسهم المسموح للبوت يشتري منها</h2>
+    <p class="muted" style="margin:0">١٣ سهم بس، كلهم متراجعين إنهم متوافقين مع الشريعة على Zoya وMusaffa. البوت مش بيشتري أي سهم برّه القائمة دي.</p>
+    <div class="explain" id="stocks"></div>
+  </section>
+
+  <section>
     <h2>الاستراتيجيتين ببساطة</h2>
     <div class="explain">
       <article>
@@ -146,6 +168,23 @@ const DATA = {"generated": "2026-11-25T04:21+00:00", "starting_equity": 100000, 
   const shortDay = (iso) => new Intl.DateTimeFormat("ar-EG", { timeZone: TZ, day: "numeric", month: "short" }).format(new Date(iso));
   const kv = (s) => Object.fromEntries((s || "").split(/\s+/).map((x) => x.split("=")).filter((x) => x.length === 2));
   const pct = (x) => Math.round(x * 100) + "٪";
+  const CO = {
+    AAPL: ["Apple", "آبل: آيفون وماك وآيباد. منافس سامسونج الأول في الموبايلات"],
+    NVDA: ["NVIDIA", "إنفيديا: كروت الشاشة والشرايح اللي بتشغّل الذكاء الاصطناعي"],
+    AVGO: ["Broadcom", "برودكوم: شرايح الشبكات والواي فاي، وموجودة جوه موبايلات كتير"],
+    AMD: ["AMD", "إيه إم دي: معالجات الكمبيوتر والسيرفرات وكروت الشاشة"],
+    ADBE: ["Adobe", "أدوبي: برامج التصميم زي Photoshop وبرنامج PDF"],
+    CRM: ["Salesforce", "سيلزفورس: برامج إدارة العملاء والمبيعات للشركات (CRM)"],
+    CSCO: ["Cisco", "سيسكو: راوترات وأجهزة الشبكات للشركات"],
+    TSLA: ["Tesla", "تسلا: العربيات الكهربا وبطاريات تخزين الطاقة"],
+    LLY: ["Eli Lilly", "إيلاي ليلي: شركة أدوية أمريكية، أشهر منتجاتها أدوية السكر والتخسيس"],
+    JNJ: ["Johnson & Johnson", "جونسون آند جونسون: أدوية وأجهزة طبية"],
+    PG: ["Procter & Gamble", "بروكتر آند جامبل: منظفات ومنتجات بيت زي Ariel وPampers وGillette"],
+    HD: ["Home Depot", "هوم ديبوت: أكبر سلسلة محلات عدة ومواد بناء وتشطيب في أمريكا"],
+    XOM: ["ExxonMobil", "إكسون موبيل: أكبر شركة بترول وغاز أمريكية"],
+  };
+  const coName = (s) => (CO[s] ? CO[s][0] : "");
+  const coDesc = (s) => (CO[s] ? CO[s][1] : "");
 
   ["trend", "rsi", "exit", "hold", "or"].forEach((k) => { const m = { trend: P.sma_trend, rsi: P.rsi_entry_max, exit: P.sma_exit, hold: P.max_hold_days, or: P.opening_range_minutes }[k]; $("c-" + k).textContent = m ?? "؟"; });
   $("c-sl").textContent = P.stop_loss_pct != null ? pct(P.stop_loss_pct) : "؟";
@@ -178,6 +217,8 @@ const DATA = {"generated": "2026-11-25T04:21+00:00", "starting_equity": 100000, 
     return Math.round(h / 24) + " يوم";
   }
   const overnight = (t) => t.strategy === "intraday" && dayKey(t.entry_time) !== dayKey(t.exit_time);
+
+  $("stocks").innerHTML = Object.entries(CO).map(([k, [nm, d]]) => `<article style="padding:12px 14px;gap:2px"><div><span class="sym" style="font-size:1rem">${k}</span> · <b>${nm}</b></div><span class="muted" style="font-size:.88rem">${d}</span></article>`).join("");
 
   // KPIs
   const trades = D.trades || [];
@@ -226,8 +267,9 @@ const DATA = {"generated": "2026-11-25T04:21+00:00", "starting_equity": 100000, 
   function card(t) {
     const invested = t.qty * t.entry_px;
     return `<article class="trade">
-      <div class="t-top"><div style="display:flex;gap:10px;align-items:center"><span class="sym">${t.symbol}</span><span class="pill">${t.strategy === "swing" ? "Swing" : "Intraday"}</span></div>
+      <div class="t-top"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="sym">${t.symbol}</span><span style="font-weight:600">${coName(t.symbol)}</span><span class="pill">${t.strategy === "swing" ? "Swing" : "Intraday"}</span></div>
       <div class="pnl ${cls(t.pnl)}">${n(fmt$(t.pnl))} <span style="font-size:.85rem">${n(fmtPct(t.pnl_pct))}</span></div></div>
+      <div class="muted" style="font-size:.88rem;margin-top:-6px">${coDesc(t.symbol)}</div>
       <div class="legs">
         <div><span class="k">شراء</span><span>${shortDay(t.entry_time)} · ${n(time(t.entry_time))} · ${n(t.qty)} سهم بـ ${n("$" + t.entry_px.toFixed(2))}</span></div>
         <div><span class="k">بيع</span><span>${shortDay(t.exit_time)} · ${n(time(t.exit_time))} · بـ ${n("$" + t.exit_px.toFixed(2))}</span></div>
@@ -241,7 +283,7 @@ const DATA = {"generated": "2026-11-25T04:21+00:00", "starting_equity": 100000, 
     document.querySelectorAll(".filters button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.f === filter)));
     const list = trades.filter((t) => filter === "all" || t.strategy === filter);
     const open = (D.open || []).filter((t) => filter === "all" || t.strategy === filter);
-    $("open").innerHTML = open.length ? `<div class="day"><div class="day-head"><h3>صفقات لسه مفتوحة</h3><span class="muted">${n(open.length)}</span></div>${open.map((t) => `<article class="trade"><div class="t-top"><div style="display:flex;gap:10px;align-items:center"><span class="sym">${t.symbol}</span><span class="pill">${t.strategy === "swing" ? "Swing" : "Intraday"}</span></div><div class="pnl ${cls(t.pnl)}">${n(fmt$(t.pnl))} <span style="font-size:.85rem">${n(fmtPct(t.pnl_pct))}</span></div></div><div class="legs"><div><span class="k">شراء</span><span>${shortDay(t.entry_time)} · ${n(time(t.entry_time))} · ${n(t.qty)} سهم بـ ${n("$" + t.entry_px.toFixed(2))}</span></div><div><span class="k">السعر دلوقتي</span><span>${n("$" + t.current_px.toFixed(2))} (مكسب/خسارة على الورق)</span></div></div><div class="why"><p><b>ليه اشترينا؟</b> ${whyBuy(t)}</p></div></article>`).join("")}</div>` : "";
+    $("open").innerHTML = open.length ? `<div class="day"><div class="day-head"><h3>صفقات لسه مفتوحة</h3><span class="muted">${n(open.length)}</span></div>${open.map((t) => `<article class="trade"><div class="t-top"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="sym">${t.symbol}</span><span style="font-weight:600">${coName(t.symbol)}</span><span class="pill">${t.strategy === "swing" ? "Swing" : "Intraday"}</span></div><div class="pnl ${cls(t.pnl)}">${n(fmt$(t.pnl))} <span style="font-size:.85rem">${n(fmtPct(t.pnl_pct))}</span></div></div><div class="muted" style="font-size:.88rem;margin-top:-6px">${coDesc(t.symbol)}</div><div class="legs"><div><span class="k">شراء</span><span>${shortDay(t.entry_time)} · ${n(time(t.entry_time))} · ${n(t.qty)} سهم بـ ${n("$" + t.entry_px.toFixed(2))}</span></div><div><span class="k">السعر دلوقتي</span><span>${n("$" + t.current_px.toFixed(2))} (مكسب/خسارة على الورق)</span></div></div><div class="why"><p><b>ليه اشترينا؟</b> ${whyBuy(t)}</p></div></article>`).join("")}</div>` : "";
     const groups = {};
     list.forEach((t) => (groups[dayKey(t.exit_time)] ||= []).push(t));
     const keys = Object.keys(groups).sort().reverse();
