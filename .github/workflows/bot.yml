@@ -56,6 +56,12 @@ jobs:
         run: |
           if [ "${{ steps.pick.outputs.task }}" = "report" ]; then python report.py
           else python runner.py; fi
+      - name: Tell Khaled if the run failed
+        if: failure()
+        run: |
+          curl -s -o /dev/null -X POST "https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
+            --data-urlencode "text=❌ البوت وقع (task: ${{ steps.pick.outputs.task }}). التفاصيل: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
       - name: Save logs
         if: always()
         run: |

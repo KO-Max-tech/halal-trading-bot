@@ -53,6 +53,8 @@
   `https://api.github.com/repos/KO-Max-tech/halal-trading-bot/actions/workflows/bot.yml/dispatches`
   بـ fine-grained PAT (صلاحية Actions: write على الـ repo ده بس) وbody: `{"ref":"main","inputs":{"task":"session"}}`.
 
+**خالد عايز يعرف كل حاجة بتحصل.** البوت بيبعت تليجرام: لما يصحى ويستنى الفتح، لما يشتغل، لما يعمل chain، في أيام الأجازة، مع كل صفقة، لو حصل error، ولو الـ run وقع (`if: failure()` في `bot.yml`). وأي تعديل أو مشكلة تلاقيها في جلسة Claude، **قوله بيها**، متشتغلش في صمت.
+
 صفحة **دفتر صفقات البوت**: https://claude.ai/artifact/MWyZW7npFQomu2nEP5aBTf ، بتتحدث كل يوم الساعة ٧:٤٣ الصبح دبي (الثلاثاء للسبت) بمهمة "تحديث دفتر صفقات البوت" (`trig_01S2mXY163BFBqR3U9ZuGLG4`). كمان فيه رسالة تليجرام مع كل صفقة شراء وبيع.
 
 مهام Claude التانية: تقرير مبيعات سامسونج موبايل اليومي ١١:٣٧ دبي (`trig_01X1md6CNXTgiTXBcdEwZjeM`)، والمراجعة الأسبوعية السبت ١١:٢٣ دبي، وتذكير مراجعة القائمة الشرعية 14 فبراير 2027.
