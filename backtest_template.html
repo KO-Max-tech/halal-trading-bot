@@ -58,6 +58,7 @@ footer { font-size: .8rem; color: var(--muted); }
       <li>نتيجة الماضي <b>مش ضمان</b> للمستقبل، بس لو استراتيجية خسرت سنتين ورا بعض، الأغلب إنها هتخسر تاني.</li>
       <li>الاختبار مفيهوش حد الخسارة اليومي ٢٪ (نادراً ما بيحصل)، وبيفترض إن الوقف بيتنفذ عند سعره بالظبط أو سعر فتح الشمعة لو كان أوحش.</li>
       <li>الأسعار من Alpaca (IEX)، نفس مصدر البوت.</li>
+      <li><b>تحيّز مهم في Momentum:</b> القائمة الحالية فيها أسهم إحنا عارفين النهارده إنها طلعت جامد (زي NVDA). علشان كده نتيجة الماضي ممكن تبان أحسن من الحقيقة، ولازم الاستراتيجية تثبت نفسها على الـ paper الأول.</li>
     </ul></div>
   </section>
   <footer id="foot"></footer>
@@ -77,9 +78,19 @@ const DATA = /*DATA*/null;
   $("sub").textContent = `اتعمل ${new Intl.DateTimeFormat("ar-EG", { timeZone: "Asia/Dubai", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(new Date(D.generated))} · على الـ ${D.symbols.length} سهم الحلال اللي في القائمة`;
   $("slip").innerHTML = n(D.slippage_pct.toFixed(2) + "%");
 
-  const NAMES = { swing: ["Swing", "بيمسك السهم أيام"], intraday: ["Intraday ORB", "بيشتري ويبيع في نفس اليوم"] };
+  const NAMES = { momentum: ["Momentum شهري", "كل أول شهر بيشتري أقوى الأسهم الحلال ويمسكها شهر"], swing: ["Swing", "بيمسك السهم أيام"], intraday: ["Intraday ORB", "بيشتري ويبيع في نفس اليوم"] };
+  const KEYS = ["momentum", "swing", "intraday"].filter((k) => D[k] && D[k].length);
+  const yearly = (v, per) => v.return_pct / (per.days / 252);
+  const needCap = (v, per) => { const y = yearly(v, per); return y > 0 ? Math.round(100 * 252 / (y / 100) / 1000) * 1000 : null; };
   function verdict(key) {
-    const V = D[key], per = D[key + "_period"], base = V[0], best = V.slice().sort((a, b) => b.return_pct - a.return_pct)[0];
+    const per = D[key + "_period"];
+    if (key === "momentum") {
+      const hold = D.momentum[0], V = D.momentum.slice(1), best = V.slice().sort((a, b) => b.return_pct - a.return_pct)[0];
+      const beat = best.return_pct > hold.return_pct;
+      const cap = needCap(best, per);
+      return `<div class="verdict ${beat ? "ok" : best.return_pct > 0 ? "warn" : "bad"}"><b>Momentum: أحسن نسخة "${best.label}" عملت ${fp(best.return_pct)} مقابل ${fp(hold.return_pct)} لـ ${D.benchmark}.</b><p>${beat ? "غلبت الصندوق" : "ماغلبتش الصندوق"} · أكبر نزول ${fp(best.max_dd_pct)}${cap ? ` · علشان تجيب ١٠٠$ في اليوم بالمعدل ده محتاج رأس مال حوالي ${f$(cap).replace("+", "")}` : ""}.</p></div>`;
+    }
+    const V = D[key], base = V[0], best = V.slice().sort((a, b) => b.return_pct - a.return_pct)[0];
     const beat = per.bench_pct != null && base.return_pct > per.bench_pct;
     let c, head;
     if (base.trades < 10) { c = "warn"; head = `${NAMES[key][0]}: صفقات قليلة جداً (${base.trades}) في ${per.days} يوم، فمش هتجيب فلوس تذكر حتى لو كسبت.`; }
@@ -90,7 +101,7 @@ const DATA = /*DATA*/null;
     if (best !== base && best.return_pct > base.return_pct + 0.5) extra += ` أحسن تعديل جربناه: "${best.label}" (${fp(best.return_pct)}).`;
     return `<div class="verdict ${c}"><b>${head}</b><p>${extra}</p></div>`;
   }
-  $("verdicts").innerHTML = verdict("swing") + verdict("intraday");
+  $("verdicts").innerHTML = KEYS.map(verdict).join("");
 
   function chart(V) {
     const W = 640, H = 220, L = 58, R = 10, T = 12, B = 28, cols = ["var(--accent)", "var(--alt1)", "var(--alt2)"];
@@ -107,9 +118,9 @@ const DATA = /*DATA*/null;
     const xl = c0.length ? `<text x="${L}" y="${H - 8}" font-size="10" fill="var(--muted)">${c0[0][0]}</text><text x="${W - R}" y="${H - 8}" text-anchor="end" font-size="10" fill="var(--muted)">${c0[c0.length - 1][0]}</text>` : "";
     return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="رصيد الحساب مع الوقت" direction="ltr">${g}${lines}${xl}</svg><div class="legend">${V.map((v, k) => `<span><i style="background:${cols[k]}"></i>${v.label}</span>`).join("")}<span><i style="background:var(--muted)"></i>رصيد البداية</span></div>`;
   }
-  const reasons = { take_profit: "الهدف", stop_loss: "الوقف", end_of_day: "آخر اليوم", below_sma20: "تحت SMA20", max_hold: "١٠ أيام" };
+  const reasons = { rebalance: "تغيير أول الشهر", open: "لسه مفتوحة", take_profit: "الهدف", stop_loss: "الوقف", end_of_day: "آخر اليوم", below_sma20: "تحت SMA20", max_hold: "١٠ أيام" };
 
-  $("blocks").innerHTML = ["swing", "intraday"].map((key) => {
+  $("blocks").innerHTML = KEYS.map((key) => {
     const V = D[key], per = D[key + "_period"];
     const rows = V.map((v, i) => `<tr class="${i ? "" : "base"}"><td>${v.label}</td><td class="${cls(v.return_pct)}">${n(fp(v.return_pct))}</td><td>${n(v.trades)}</td><td>${n(v.win_rate + "%")}</td><td class="${cls(v.per_day)}">${n(f$(v.per_day))}</td><td>${n(v.profit_factor ?? "—")}</td><td class="neg">${n(fp(v.max_dd_pct))}</td></tr>`).join("");
     const bs = Object.entries(V[0].by_symbol).sort((a, b) => b[1].pnl - a[1].pnl);

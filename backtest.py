@@ -165,6 +165,57 @@ def sim_orb(five, calendar, p, risk, start_eq):
     return trades, curve
 
 
+
+# ---------------- monthly momentum rotation ----------------
+def sim_momentum(daily, bench, top, lookback, trend_filter, start_eq, trade_from):
+    """1st trading day of each month: hold the `top` whitelist stocks with the best `lookback`-day
+    return (cash only, whole shares). Optional filter: go to cash when SPUS is below its 200-day SMA."""
+    dates = [d for d in sorted(set().union(*[set(df.index) for df in daily.values()])) if d >= trade_from]
+    closes = pd.DataFrame({s: df["close"] for s, df in daily.items()}).sort_index()
+    cash, pos, trades, curve, last_month = start_eq, {}, [], [], None
+    for day in dates:
+        px_now = closes.loc[:day].iloc[-1]
+        if day.month != last_month:
+            last_month = day.month
+            hist = closes.loc[:day]
+            ret = (hist.iloc[-1] / hist.iloc[-lookback - 1] - 1).dropna() if len(hist) > lookback else pd.Series(dtype=float)
+            pick = list(ret[ret > 0].sort_values(ascending=False).index[:top])
+            if trend_filter:
+                b = bench.loc[:day, "close"]
+                if len(b) >= 200 and b.iloc[-1] < b.rolling(200).mean().iloc[-1]:
+                    pick = []
+            for sym in [s for s in pos if s not in pick]:
+                ps = pos.pop(sym)
+                xp = float(px_now[sym]) * (1 - SLIP)
+                cash += xp * ps["qty"]
+                trades.append({"symbol": sym, "entry": ps["date"], "exit": str(day.date()), "qty": ps["qty"],
+                               "entry_px": round(ps["px"], 2), "exit_px": round(xp, 2),
+                               "pnl": round((xp - ps["px"]) * ps["qty"], 2), "reason": "rebalance"})
+            equity = cash + sum(float(px_now[s]) * v["qty"] for s, v in pos.items())
+            new = [s for s in pick if s not in pos]
+            for sym in new:
+                bp = float(px_now[sym]) * (1 + SLIP)
+                qty = int(min(equity / top, cash) // bp)
+                if qty >= 1:
+                    cash -= qty * bp
+                    pos[sym] = {"qty": qty, "px": bp, "date": str(day.date())}
+        equity = cash + sum(float(px_now[s]) * v["qty"] for s, v in pos.items())
+        curve.append((str(day.date()), round(equity, 2)))
+    for sym, ps in pos.items():  # mark open positions at the end so P/L per stock is complete
+        xp = float(closes[sym].dropna().iloc[-1])
+        trades.append({"symbol": sym, "entry": ps["date"], "exit": "مفتوحة", "qty": ps["qty"],
+                       "entry_px": round(ps["px"], 2), "exit_px": round(xp, 2),
+                       "pnl": round((xp - ps["px"]) * ps["qty"], 2), "reason": "open"})
+    return trades, curve
+
+
+def sim_hold(bench, start_eq, trade_from):
+    b = bench[bench.index >= trade_from]["close"]
+    qty = int(start_eq // (b.iloc[0] * (1 + SLIP)))
+    cash = start_eq - qty * b.iloc[0] * (1 + SLIP)
+    return [(str(d.date()), round(cash + qty * float(p), 2)) for d, p in b.items()]
+
+
 def main():
     from alpaca.data.timeframe import TimeFrame, TimeFrameUnit
     from alpaca.trading.requests import GetCalendarRequest
@@ -174,10 +225,10 @@ def main():
     end = dt.datetime.now(dt.timezone.utc) - dt.timedelta(minutes=20)
     s_start = end - dt.timedelta(days=365 * SWING_YEARS)
     o_start = end - dt.timedelta(days=ORB_DAYS)
-    warm = s_start - dt.timedelta(days=120)  # indicator warm-up
+    warm = s_start - dt.timedelta(days=320)  # indicator warm-up (200-day SMA, 6-month momentum)
 
     daily = bars(dc, syms, TimeFrame.Day, warm, end)
-    bench = bars(dc, [cfg["benchmark"]], TimeFrame.Day, s_start, end).get(cfg["benchmark"])
+    bench = bars(dc, [cfg["benchmark"]], TimeFrame.Day, warm, end).get(cfg["benchmark"])
     print(f"daily bars: {sum(len(v) for v in daily.values())}")
     five = {}
     for s in syms:  # one symbol at a time keeps memory small
@@ -217,6 +268,21 @@ def main():
                                 "by_symbol": by_symbol(trades), "curve": curve[::3] + curve[-1:],
                                 "sample": trades[-15:]})
         print("intraday", label, out["intraday"][-1]["return_pct"])
+    t0 = pd.Timestamp(s_start)
+    hold = sim_hold(bench, eq0, t0)
+    out["momentum"] = [{"label": f"اشتري {cfg['benchmark']} وسيبه (للمقارنة)", "params": {"hold": True},
+                        **stats([], hold, eq0, len(hold)), "by_symbol": {}, "curve": hold[::5] + hold[-1:], "sample": []}]
+    for label, top, lb, filt in [("أحسن ٣ أسهم آخر ٦ شهور", 3, 126, False),
+                                 ("أحسن ٥ أسهم آخر ٦ شهور", 5, 126, False),
+                                 ("أحسن ٣ أسهم آخر ٣ شهور", 3, 63, False),
+                                 ("أحسن ٣ أسهم + كاش لما السوق يقع", 3, 126, True)]:
+        trades, curve = sim_momentum(daily, bench, top, lb, filt, eq0, t0)
+        out["momentum"].append({"label": label, "params": {"top": top, "lookback": lb, "trend_filter": filt},
+                                **stats(trades, curve, eq0, len(curve)), "by_symbol": by_symbol(trades),
+                                "curve": curve[::5] + curve[-1:], "sample": trades[-15:]})
+        print("momentum", label, out["momentum"][-1]["return_pct"])
+    out["momentum_period"] = {"from": str(s_start.date()), "to": str(end.date()), "days": len(hold),
+                              "bench_pct": bench_ret(s_start)}
     out["swing_period"] = {"from": str(s_start.date()), "to": str(end.date()), "days": swing_days,
                            "bench_pct": bench_ret(s_start)}
     out["intraday_period"] = {"from": str(o_start.date()), "to": str(end.date()), "days": len(cal),
