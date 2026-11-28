@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-27T18:01+00:00",
+ "generated": "2026-11-28T03:22+00:00",
  "starting_equity": 100000,
  "benchmark": "SPUS",
  "trades": [
@@ -190,6 +190,24 @@
    "day_pnl": "0.0",
    "total_pct": "0.3",
    "benchmark_pct": "-2.69",
+   "open_positions": "0"
+  },
+  {
+   "date": "2026-11-27",
+   "strategy": "swing",
+   "equity": "99904.5",
+   "day_pnl": "0.0",
+   "total_pct": "-0.1",
+   "benchmark_pct": "-1.29",
+   "open_positions": "0"
+  },
+  {
+   "date": "2026-11-27",
+   "strategy": "intraday",
+   "equity": "100295.95",
+   "day_pnl": "0.0",
+   "total_pct": "0.3",
+   "benchmark_pct": "-1.29",
    "open_positions": "0"
   }
  ]
