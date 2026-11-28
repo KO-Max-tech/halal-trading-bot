@@ -1,3 +1,4 @@
+import os
 """Halal paper-trading bot. Usage: python bot.py swing | intraday"""
 import datetime as dt
 import sys
@@ -152,9 +153,12 @@ def run_momentum(cfg, symbols):
     today = clock.timestamp.astimezone(ZoneInfo("America/New_York")).date()
     month_days = tc.get_calendar(GetCalendarRequest(start=today.replace(day=1), end=today))
     first_day = bool(month_days) and month_days[0].date == today
+    if today.isoformat() < str(p.get("start_date", "1970-01-01")):
+        return  # not started yet
     positions = {pos.symbol: pos for pos in tc.get_all_positions()}
-    if positions and not first_day:
-        return  # hold for the month; the per-position stop order guards the downside
+    started = os.path.exists(os.path.join("logs", "trades_momentum.csv"))
+    if not first_day and (positions or started):
+        return  # hold for the month (no re-buy after a stop); only the very first entry may happen mid-month
     since = dt.datetime.combine(today, dt.time(0), tzinfo=ZoneInfo("America/New_York"))
     traded = [o for o in tc.get_orders(GetOrdersRequest(status=QueryOrderStatus.ALL, after=since, limit=50))
               if str(getattr(o.type, "value", o.type)).lower() == "market"]
