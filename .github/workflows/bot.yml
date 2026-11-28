@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
     inputs:
       task:
-        description: "session | report"
+        description: "session | report | test"
         default: report
 
 permissions:
@@ -55,6 +55,7 @@ jobs:
       - name: Run
         run: |
           if [ "${{ steps.pick.outputs.task }}" = "report" ]; then python report.py
+          elif [ "${{ steps.pick.outputs.task }}" = "test" ]; then python -c "from common import telegram; telegram('🧪 رسالة تجربة من بوت التداول. لو شايفها يبقى تليجرام شغال تمام ✅')"
           else python runner.py; fi
       - name: Tell Khaled if the run failed
         if: failure()
