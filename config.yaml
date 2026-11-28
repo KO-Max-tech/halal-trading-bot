@@ -16,8 +16,8 @@ risk:
   allow_short: false        # ممنوع (بيع ما لا تملك)
 
 strategies:
-  swing:                    # يمسك السهم أيام
-    enabled: true
+  swing:                    # يمسك السهم أيام — اتوقف 28 نوفمبر: الـ backtest خسران (١١ صفقة في سنتين). حسابه بقى لـ Momentum
+    enabled: false
     sma_trend: 50           # يشتري بس لو السهم فوق متوسط ٥٠ يوم (اتجاه صاعد)
     sma_exit: 20            # يبيع لو قفل تحت متوسط ٢٠ يوم
     rsi_period: 14
@@ -26,7 +26,7 @@ strategies:
     take_profit_pct: 0.10   # جني ربح ١٠٪
     max_hold_days: 10
   momentum:                 # كل أول شهر: أقوى ٥ أسهم من القائمة الحلال، على حساب Swing التجريبي (وافق خالد 28 نوفمبر)
-    enabled: false          # بيتفعّل بعد موافقة خالد على الوقف والخسارة اليومية
+    enabled: true           # وافق خالد 28 نوفمبر على الاستثناءين (من غير قفل الـ ٢٪ اليومي، ووقف ٢٥٪ من غير هدف)
     start_date: "2026-12-01"
     top: 5
     lookback_days: 126      # ٦ شهور تداول
