@@ -221,7 +221,7 @@ def main():
                            "bench_pct": bench_ret(s_start)}
     out["intraday_period"] = {"from": str(o_start.date()), "to": str(end.date()), "days": len(cal),
                               "bench_pct": bench_ret(o_start)}
-    (LOGS / "backtest.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+    (LOGS / "backtest.json").write_text(json.dumps(out, ensure_ascii=False, indent=1, default=lambda o: o.item() if hasattr(o, "item") else str(o)), encoding="utf-8")
     print("backtest.json written")
 
 
