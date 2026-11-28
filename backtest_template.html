@@ -1,0 +1,130 @@
+<title>اختبار البوت على الماضي</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: same ledger family as the trade journal — verdict first, then one block per strategy: variants table, equity lines, per-stock breakdown. */
+:root {
+  --bg: #f3f5f4; --surface: #ffffff; --fg: #15201d; --muted: #5f6d69; --line: #dbe2df;
+  --accent: #2f4a9a; --accent-soft: #e6eaf6; --alt1: #b0601c; --alt2: #7a3fa0;
+  --gain: #17834a; --gain-soft: #e3f3ea; --loss: #c13a3a; --loss-soft: #f8e5e5; --warn: #9a6a00; --warn-soft: #fbf1d9;
+  --sans: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif; --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0e1413; --surface: #161e1c; --fg: #e3ebe8; --muted: #93a29d; --line: #2a3532; --accent: #9fb2f0; --accent-soft: #1f2840; --alt1: #e6a15e; --alt2: #c49be0;
+  --gain: #4cc882; --gain-soft: #14291e; --loss: #f07a7a; --loss-soft: #2e1818; --warn: #e8b84a; --warn-soft: #2c2412; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0e1413; --surface: #161e1c; --fg: #e3ebe8; --muted: #93a29d; --line: #2a3532; --accent: #9fb2f0; --accent-soft: #1f2840; --alt1: #e6a15e; --alt2: #c49be0;
+  --gain: #4cc882; --gain-soft: #14291e; --loss: #f07a7a; --loss-soft: #2e1818; --warn: #e8b84a; --warn-soft: #2c2412; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 15px; line-height: 1.65; }
+.wrap { max-width: 880px; margin: 0 auto; padding-block: 28px 56px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 28px; }
+h1, h2, h3 { margin: 0; text-wrap: balance; line-height: 1.3; }
+h1 { font-size: 1.7rem; } h2 { font-size: 1.2rem; } h3 { font-size: 1rem; }
+p { margin: 0; }
+.muted { color: var(--muted); }
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums; direction: ltr; unicode-bidi: isolate; display: inline-block; }
+.pos { color: var(--gain); } .neg { color: var(--loss); }
+.tag { font-size: .8rem; padding: 2px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-weight: 600; width: fit-content; }
+.verdict { padding: 14px 16px; border-radius: 10px; display: grid; gap: 6px; }
+.verdict.ok { background: var(--gain-soft); color: var(--gain); } .verdict.warn { background: var(--warn-soft); color: var(--warn); } .verdict.bad { background: var(--loss-soft); color: var(--loss); }
+.verdict b { font-size: 1.05rem; }
+.verdict p { color: var(--fg); }
+section { display: grid; gap: 14px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px; min-width: 0; display: grid; gap: 12px; }
+.tbl { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .88rem; min-width: 560px; }
+th, td { padding: 8px 10px; text-align: start; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { font-weight: 600; color: var(--muted); font-size: .78rem; }
+tr.base td:first-child { font-weight: 600; }
+.chart svg { display: block; width: 100%; min-width: 340px; height: auto; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .8rem; color: var(--muted); }
+.legend i { display: inline-block; width: 14px; height: 3px; vertical-align: middle; margin-inline-end: 5px; border-radius: 2px; }
+ul { margin: 0; padding-inline-start: 20px; display: grid; gap: 4px; }
+footer { font-size: .8rem; color: var(--muted); }
+</style>
+
+<div class="wrap" dir="rtl" lang="ar">
+  <header style="display:grid;gap:6px">
+    <span class="tag">اختبار على بيانات قديمة · مفيش فلوس اتحركت</span>
+    <h1>اختبار البوت على الماضي</h1>
+    <p class="muted" id="sub"></p>
+  </header>
+  <div id="verdicts" style="display:grid;gap:12px"></div>
+  <div id="blocks" style="display:grid;gap:28px"></div>
+  <section>
+    <h2>اقرا النتيجة دي إزاي</h2>
+    <div class="card"><ul>
+      <li>الاختبار شغّل <b>نفس كود الشراء</b> اللي البوت بيستخدمه على أسعار حقيقية قديمة، بالـ ١٠٪ للسهم وحد ٥ صفقات و٣ صفقات Intraday في اليوم.</li>
+      <li>خصمنا <span id="slip"></span> من كل عملية شراء وبيع، علشان سعر التنفيذ الحقيقي بيبقى أوحش شوية.</li>
+      <li>نتيجة الماضي <b>مش ضمان</b> للمستقبل، بس لو استراتيجية خسرت سنتين ورا بعض، الأغلب إنها هتخسر تاني.</li>
+      <li>الاختبار مفيهوش حد الخسارة اليومي ٢٪ (نادراً ما بيحصل)، وبيفترض إن الوقف بيتنفذ عند سعره بالظبط أو سعر فتح الشمعة لو كان أوحش.</li>
+      <li>الأسعار من Alpaca (IEX)، نفس مصدر البوت.</li>
+    </ul></div>
+  </section>
+  <footer id="foot"></footer>
+</div>
+
+<script>
+const DATA = /*DATA*/null;
+(function () {
+  const D = DATA;
+  const $ = (id) => document.getElementById(id);
+  const n = (v) => `<span class="num">${v}</span>`;
+  const f$ = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + "$" + Math.abs(v).toLocaleString("en-US", { maximumFractionDigits: 0 });
+  const fp = (v) => v == null ? "—" : (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(2) + "%";
+  const cls = (v) => (v > 0 ? "pos" : v < 0 ? "neg" : "");
+  const CO = { AAPL: "Apple", NVDA: "NVIDIA", AVGO: "Broadcom", AMD: "AMD", ADBE: "Adobe", CRM: "Salesforce", CSCO: "Cisco", TSLA: "Tesla", LLY: "Eli Lilly", JNJ: "Johnson & Johnson", PG: "Procter & Gamble", HD: "Home Depot", XOM: "ExxonMobil" };
+  const dfmt = (d) => new Intl.DateTimeFormat("ar-EG", { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" }).format(new Date(d + "T12:00:00Z"));
+  $("sub").textContent = `اتعمل ${new Intl.DateTimeFormat("ar-EG", { timeZone: "Asia/Dubai", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(new Date(D.generated))} · على الـ ${D.symbols.length} سهم الحلال اللي في القائمة`;
+  $("slip").innerHTML = n(D.slippage_pct.toFixed(2) + "%");
+
+  const NAMES = { swing: ["Swing", "بيمسك السهم أيام"], intraday: ["Intraday ORB", "بيشتري ويبيع في نفس اليوم"] };
+  function verdict(key) {
+    const V = D[key], per = D[key + "_period"], base = V[0], best = V.slice().sort((a, b) => b.return_pct - a.return_pct)[0];
+    const beat = per.bench_pct != null && base.return_pct > per.bench_pct;
+    let c, head;
+    if (base.trades < 10) { c = "warn"; head = `${NAMES[key][0]}: صفقات قليلة جداً (${base.trades}) في ${per.days} يوم، فمش هتجيب فلوس تذكر حتى لو كسبت.`; }
+    else if (base.return_pct <= 0) { c = "bad"; head = `${NAMES[key][0]}: خسر ${fp(base.return_pct)} بالإعدادات الحالية.`; }
+    else if (!beat) { c = "warn"; head = `${NAMES[key][0]}: كسب ${fp(base.return_pct)} بس أقل من ${D.benchmark} (${fp(per.bench_pct)}).`; }
+    else { c = "ok"; head = `${NAMES[key][0]}: كسب ${fp(base.return_pct)} وغلب ${D.benchmark} (${fp(per.bench_pct)}).`; }
+    let extra = `متوسط اليوم ${f$(base.per_day)} · ${base.trades_per_week} صفقة في الأسبوع · أكبر نزول ${fp(base.max_dd_pct)}.`;
+    if (best !== base && best.return_pct > base.return_pct + 0.5) extra += ` أحسن تعديل جربناه: "${best.label}" (${fp(best.return_pct)}).`;
+    return `<div class="verdict ${c}"><b>${head}</b><p>${extra}</p></div>`;
+  }
+  $("verdicts").innerHTML = verdict("swing") + verdict("intraday");
+
+  function chart(V) {
+    const W = 640, H = 220, L = 58, R = 10, T = 12, B = 28, cols = ["var(--accent)", "var(--alt1)", "var(--alt2)"];
+    const all = V.flatMap((v) => v.curve.map((c) => c[1])).concat([D.starting_equity]);
+    let mn = Math.min(...all), mx = Math.max(...all); const pad = (mx - mn) * 0.08 || 500; mn -= pad; mx += pad;
+    const len = Math.max(...V.map((v) => v.curve.length));
+    const x = (i) => L + (i / Math.max(len - 1, 1)) * (W - L - R), y = (e) => T + (mx - e) / (mx - mn) * (H - T - B);
+    const step = Math.pow(10, Math.floor(Math.log10(mx - mn))) * ((mx - mn) / Math.pow(10, Math.floor(Math.log10(mx - mn))) > 4 ? 2 : 1);
+    let g = "";
+    for (let v = Math.ceil(mn / step) * step; v <= mx; v += step) g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" font-size="10" fill="var(--muted)" font-family="IBM Plex Mono, monospace">$${Math.round(v / 1000)}k</text>`;
+    g += `<line x1="${L}" x2="${W - R}" y1="${y(D.starting_equity)}" y2="${y(D.starting_equity)}" stroke="var(--muted)" stroke-dasharray="4 4"/>`;
+    const lines = V.map((v, k) => `<polyline fill="none" stroke="${cols[k]}" stroke-width="${k ? 1.5 : 2.5}" points="${v.curve.map((c, i) => `${x(i).toFixed(1)},${y(c[1]).toFixed(1)}`).join(" ")}"/>`).reverse().join("");
+    const c0 = V[0].curve;
+    const xl = c0.length ? `<text x="${L}" y="${H - 8}" font-size="10" fill="var(--muted)">${c0[0][0]}</text><text x="${W - R}" y="${H - 8}" text-anchor="end" font-size="10" fill="var(--muted)">${c0[c0.length - 1][0]}</text>` : "";
+    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="رصيد الحساب مع الوقت" direction="ltr">${g}${lines}${xl}</svg><div class="legend">${V.map((v, k) => `<span><i style="background:${cols[k]}"></i>${v.label}</span>`).join("")}<span><i style="background:var(--muted)"></i>رصيد البداية</span></div>`;
+  }
+  const reasons = { take_profit: "الهدف", stop_loss: "الوقف", end_of_day: "آخر اليوم", below_sma20: "تحت SMA20", max_hold: "١٠ أيام" };
+
+  $("blocks").innerHTML = ["swing", "intraday"].map((key) => {
+    const V = D[key], per = D[key + "_period"];
+    const rows = V.map((v, i) => `<tr class="${i ? "" : "base"}"><td>${v.label}</td><td class="${cls(v.return_pct)}">${n(fp(v.return_pct))}</td><td>${n(v.trades)}</td><td>${n(v.win_rate + "%")}</td><td class="${cls(v.per_day)}">${n(f$(v.per_day))}</td><td>${n(v.profit_factor ?? "—")}</td><td class="neg">${n(fp(v.max_dd_pct))}</td></tr>`).join("");
+    const bs = Object.entries(V[0].by_symbol).sort((a, b) => b[1].pnl - a[1].pnl);
+    const symRows = bs.map(([s, v]) => `<tr><td>${n(s)} <span class="muted">${CO[s] || ""}</span></td><td>${n(v.trades)}</td><td>${n(Math.round(v.wins / v.trades * 100) + "%")}</td><td class="${cls(v.pnl)}">${n(f$(v.pnl))}</td></tr>`).join("") || `<tr><td colspan="4" class="muted">مفيش صفقات</td></tr>`;
+    const sample = V[0].sample.slice().reverse().map((t) => `<tr><td>${n(t.entry)}</td><td>${n(t.symbol)}</td><td>${n(t.qty)}</td><td>${n("$" + t.entry_px)}</td><td>${n("$" + t.exit_px)}</td><td>${reasons[t.reason] || t.reason}</td><td class="${cls(t.pnl)}">${n(f$(t.pnl))}</td></tr>`).join("") || `<tr><td colspan="7" class="muted">مفيش صفقات</td></tr>`;
+    return `<section>
+      <h2>${NAMES[key][0]} <span class="muted" style="font-weight:400;font-size:.9rem">(${NAMES[key][1]})</span></h2>
+      <p class="muted">من ${dfmt(per.from)} لـ ${dfmt(per.to)} · ${n(per.days)} يوم تداول · ${D.benchmark} في نفس المدة: <span class="${cls(per.bench_pct)}">${n(fp(per.bench_pct))}</span></p>
+      <div class="card"><h3>الإعدادات الحالية مقابل تعديلات جربناها</h3><div class="tbl"><table><thead><tr><th>الإعدادات</th><th>المكسب الكلي</th><th>صفقات</th><th>كسبانة</th><th>متوسط اليوم</th><th>معامل الربح</th><th>أكبر نزول</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <p class="muted" style="font-size:.82rem">معامل الربح = مجموع المكسب ÷ مجموع الخسارة. أكتر من ١ يعني الاستراتيجية بتكسب أكتر ما بتخسر، وأكتر من ١.٥ يبقى كويس.</p></div>
+      <div class="card chart"><h3>رصيد الـ ١٠٠ ألف$ مع الوقت</h3>${chart(V)}</div>
+      <div class="card"><h3>كل سهم كسب ولا خسر كام (الإعدادات الحالية)</h3><div class="tbl"><table style="min-width:360px"><thead><tr><th>السهم</th><th>صفقات</th><th>كسبانة</th><th>المكسب</th></tr></thead><tbody>${symRows}</tbody></table></div></div>
+      <div class="card"><h3>آخر صفقات في الاختبار</h3><div class="tbl"><table><thead><tr><th>الشراء (نيويورك)</th><th>السهم</th><th>أسهم</th><th>سعر الشراء</th><th>سعر البيع</th><th>خرج عند</th><th>المكسب</th></tr></thead><tbody>${sample}</tbody></table></div></div>
+    </section>`;
+  }).join("");
+  $("foot").textContent = "الاختبار ده قراية بس: مفيش ولا أمر شراء أو بيع اتبعت لأي حساب.";
+})();
+</script>
