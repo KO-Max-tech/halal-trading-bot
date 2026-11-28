@@ -63,6 +63,29 @@ section { display: grid; gap: 14px; }
 dl { padding: 0; display: grid; gap: 8px; }
 dt { font-weight: 600; } dd { margin: 0; color: var(--muted); }
 .empty { color: var(--muted); padding: 12px 0; }
+.road { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: grid; gap: 16px; min-width: 0; }
+.verdict { font-size: 1.05rem; font-weight: 600; padding: 10px 14px; border-radius: 8px; }
+.verdict.ok { background: var(--gain-soft); color: var(--gain); } .verdict.warn { background: var(--warn-soft); color: var(--warn); } .verdict.bad { background: var(--loss-soft); color: var(--loss); }
+.crit { display: grid; gap: 10px; }
+.crit-row { display: grid; grid-template-columns: 1.4rem minmax(0, 1fr); gap: 2px 10px; align-items: center; }
+.crit-row .bar { grid-column: 2; margin-top: 4px; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.crit-row .bar span { display: block; height: 100%; background: var(--accent); }
+.crit-row .st { font-size: .95rem; text-align: center; }
+.crit-row .val { grid-column: 2; font-size: .85rem; color: var(--muted); }
+.cal { display: grid; grid-template-columns: auto repeat(5, minmax(0, 1fr)); gap: 4px; font-size: .72rem; }
+.cal .wk { color: var(--muted); align-self: center; white-space: nowrap; padding-inline-end: 4px; }
+.cal .hd { color: var(--muted); text-align: center; }
+.cell { border-radius: 4px; min-height: 30px; display: grid; place-items: center; font-family: var(--mono); font-variant-numeric: tabular-nums; border: 1px solid transparent; }
+.cell.win { background: var(--gain-soft); color: var(--gain); border-color: var(--gain); }
+.cell.loss { background: var(--loss-soft); color: var(--loss); border-color: var(--loss); }
+.cell.flat { background: var(--bg); color: var(--muted); border-color: var(--line); }
+.cell.miss { background: var(--warn-soft); color: var(--warn); border-color: var(--warn); }
+.cell.hol { color: var(--muted); background: repeating-linear-gradient(45deg, transparent 0 4px, var(--line) 4px 5px); }
+.cell.future { border: 1px dashed var(--line); color: var(--muted); }
+.cell.today { outline: 2px solid var(--accent); outline-offset: 1px; }
+.cell.goal { background: var(--accent); color: var(--bg); font-family: var(--sans); font-weight: 700; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .78rem; color: var(--muted); }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-inline-end: 4px; }
 footer { font-size: .8rem; color: var(--muted); }
 @media (prefers-reduced-motion: no-preference) { .trade { transition: border-color .15s; } .trade:hover { border-color: var(--accent); } }
 </style>
@@ -75,6 +98,19 @@ footer { font-size: .8rem; color: var(--muted); }
   </header>
 
   <div class="kpis" id="kpis"></div>
+
+  <section>
+    <h2>الطريق للتداول بفلوس حقيقية</h2>
+    <div class="road">
+      <div class="verdict" id="verdict"></div>
+      <div class="crit" id="crit"></div>
+      <div style="display:grid;gap:8px">
+        <h3 style="font-size:1rem">كل يوم تداول لحد ١٨ فبراير</h3>
+        <div style="overflow-x:auto"><div class="cal" id="cal" dir="rtl"></div></div>
+        <div class="legend"><span><i style="background:var(--gain)"></i>كسبنا</span><span><i style="background:var(--loss)"></i>خسرنا</span><span><i style="background:var(--muted)"></i>مفيش صفقات</span><span><i style="background:var(--warn)"></i>البوت ماشتغلش</span><span><i style="border:1px dashed var(--muted)"></i>لسه</span><span>المخطط = أجازة السوق</span></div>
+      </div>
+    </div>
+  </section>
 
   <section>
     <h2>الحساب كسب ولا خسر كام كل يوم</h2>
@@ -241,6 +277,70 @@ const DATA = /*DATA*/null;
     ["متوسط اليوم مقابل الهدف", `<span class="${cls(perDay)}">${n(fmt$(perDay))}</span>`, `الهدف ${n("$100")} · على مدار ${n(tradingDays)} يوم تداول`],
     [`الحساب مقابل ${D.benchmark}`, `<span class="${cls(totalPct - bench)}">${n(fmtPct(totalPct))}</span>`, `${D.benchmark}: ${n(fmtPct(bench))} من البداية`],
   ].map(([l, v, s]) => `<div class="kpi"><span class="label">${l}</span><span class="value">${v}</span><span class="sub">${s}</span></div>`).join("");
+
+
+  // Road to real money: criteria agreed 28 Nov 2026 + day-by-day calendar to 18 Feb 2027
+  (function road() {
+    const START = "2026-11-19", GOAL = "2027-02-18", RELIABLE = "2026-11-24";
+    const HOL = { "2026-11-26": "عيد الشكر", "2026-12-25": "الكريسماس", "2027-01-01": "رأس السنة", "2027-01-18": "يوم مارتن لوثر كينج", "2027-02-15": "يوم الرؤساء" };
+    const iso = (d) => d.toISOString().slice(0, 10);
+    const todayNY = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+    const lastData = dates.length ? dates[dates.length - 1] : START;
+    const days = [];
+    for (let d = new Date(START + "T12:00:00Z"); iso(d) <= GOAL; d.setUTCDate(d.getUTCDate() + 1)) { const w = d.getUTCDay(); if (w > 0 && w < 6) days.push(iso(d)); }
+    const trading = days.filter((d) => !HOL[d]);
+    const done = trading.filter((d) => d <= lastData);
+    const missed = done.filter((d) => !eqByDate[d] && d >= RELIABLE);
+    // drawdown on combined equity
+    let peak = D.starting_equity * accounts, mdd = 0;
+    dates.forEach((d) => { if (eqByDate[d].n === accounts) { peak = Math.max(peak, eqByDate[d].eq); mdd = Math.min(mdd, (eqByDate[d].eq / peak - 1) * 100); } });
+    const nTrades = trades.length;
+    const projected = done.length ? Math.round((nTrades / done.length) * trading.length) : 0;
+    const cut = new Date(new Date(lastData + "T12:00:00Z").getTime() - 28 * 864e5).toISOString().slice(0, 10);
+    const recentMiss = missed.filter((d) => d >= cut).length;
+    const recentOvernight = trades.filter((t) => overnight(t) && dayKey(t.exit_time) >= cut).length;
+    const cleanSince = [...missed, ...trades.filter(overnight).map((t) => dayKey(t.exit_time))].sort().pop() || START;
+    const cleanDays = trading.filter((d) => d > cleanSince && d <= lastData).length;
+    const timePct = Math.min(done.length / trading.length, 1);
+    const C = [
+      ["٣ شهور تجربة لحد ١٨ فبراير", timePct >= 1, timePct >= 1 ? "✅" : "⏳", `${done.length} من ${trading.length} يوم تداول · فاضل ${trading.length - done.length}`, timePct],
+      ["٤٠ صفقة مقفولة على الأقل", nTrades >= 40, nTrades >= 40 ? "✅" : projected >= 40 ? "⏳" : "⚠️", `${nTrades} من ٤٠ · بالمعدل ده هنوصل ${projected} يوم ١٨ فبراير`, Math.min(nTrades / 40, 1)],
+      [`أحسن من ${D.benchmark}`, totalPct > bench, totalPct > bench ? "✅" : "❌", `إحنا ${fmtPct(totalPct)} · ${D.benchmark} ${fmtPct(bench)}`, null],
+      ["أقصى نزول للحساب أقل من ٥٪", mdd > -5, mdd > -5 ? "✅" : "❌", `أكبر نزول لحد دلوقتي ${fmtPct(mdd)}`, Math.min(-mdd / 5, 1)],
+      ["٤ أسابيع (٢٠ يوم تداول) من غير أعطال", cleanDays >= 20 && !recentMiss && !recentOvernight, cleanDays >= 20 && !recentMiss && !recentOvernight ? "✅" : "⏳", `${Math.min(cleanDays, 20)} من ٢٠ يوم نضيف ورا بعض`, Math.min(cleanDays / 20, 1)],
+    ];
+    $("crit").innerHTML = C.map(([t, ok, st, v, p]) => `<div class="crit-row"><span class="st">${st}</span><span>${t}</span><span class="val">${v.replace(/(-?[+−]?[\d.,]+%?)/g, '<span class="num">$1</span>')}</span>${p == null ? "" : `<div class="bar"><span style="width:${Math.round(p * 100)}%"></span></div>`}</div>`).join("");
+    const met = C.filter((c) => c[1]).length;
+    const behind = totalPct <= bench || mdd <= -5;
+    const slow = nTrades < 40 && projected < 40;
+    const el = $("verdict");
+    if (met === C.length) { el.className = "verdict ok"; el.textContent = "✅ كل الشروط اتحققت. جاهزين نبدأ بمبلغ صغير في حساب كاش."; }
+    else if (behind) { el.className = "verdict bad"; el.textContent = `❌ لسه مش جاهزين: البوت ${totalPct <= bench ? `أقل من ${D.benchmark}` : "نزل أكتر من ٥٪"}. لو فضل كده لحد فبراير، الأحسن نشتري ${D.benchmark} مباشرة.`; }
+    else if (slow) { el.className = "verdict warn"; el.textContent = `⚠️ ماشيين صح بس ببطء: بنكسب ${D.benchmark}، بس الصفقات قليلة (متوقع ${projected} بس من ٤٠ يوم ١٨ فبراير).`; }
+    else { el.className = "verdict ok"; el.textContent = `✅ بنقرب: ${met} من ${C.length} شروط اتحققت، والباقي ماشي في ميعاده.`; }
+
+    // calendar: one row per week (Mon–Fri), RTL so Monday sits on the right
+    const heads = ["", "اتنين", "تلات", "أربع", "خميس", "جمعة"];
+    let out = heads.map((h) => `<div class="hd">${h}</div>`).join("");
+    const weeks = {};
+    days.forEach((d) => { const x = new Date(d + "T12:00:00Z"); x.setUTCDate(x.getUTCDate() - (x.getUTCDay() - 1)); (weeks[iso(x)] ||= {})[new Date(d + "T12:00:00Z").getUTCDay()] = d; });
+    Object.keys(weeks).sort().forEach((mon) => {
+      out += `<div class="wk">${new Intl.DateTimeFormat("ar-EG", { timeZone: "UTC", day: "numeric", month: "short" }).format(new Date(mon + "T12:00:00Z"))}</div>`;
+      for (let w = 1; w <= 5; w++) {
+        const d = weeks[mon][w];
+        if (!d) { out += "<div></div>"; continue; }
+        const lab = new Intl.DateTimeFormat("ar-EG", { timeZone: "UTC", day: "numeric", month: "long" }).format(new Date(d + "T12:00:00Z"));
+        let c = "future", txt = "", tip = lab + ": لسه";
+        if (d === GOAL) { c = "goal"; txt = "🎯"; tip = lab + ": ميعاد القرار"; }
+        else if (HOL[d]) { c = "hol"; tip = `${lab}: أجازة (${HOL[d]})`; }
+        else if (eqByDate[d]) { const v = eqByDate[d].day; c = Math.abs(v) < 0.5 ? "flat" : v > 0 ? "win" : "loss"; txt = Math.abs(v) < 0.5 ? "0" : (v > 0 ? "+" : "−") + Math.round(Math.abs(v)); tip = `${lab}: ${fmt$(v)}`; }
+        else if (d <= lastData) { c = d >= RELIABLE ? "miss" : "flat"; txt = d >= RELIABLE ? "!" : "؟"; tip = lab + (d >= RELIABLE ? ": البوت ماشتغلش" : ": مفيش بيانات (قبل التصليحات)"); }
+        if (d === todayNY) c += " today";
+        out += `<div class="cell ${c}" title="${tip}" aria-label="${tip}">${txt}</div>`;
+      }
+    });
+    $("cal").innerHTML = out;
+  })();
 
   // Chart: daily account P/L vs $100 target
   (function chart() {
