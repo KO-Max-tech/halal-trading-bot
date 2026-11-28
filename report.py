@@ -58,9 +58,8 @@ def _main():
         return print(f"report for {today} already sent")
     lines = [f"📊 ريبورت {today}"]
     bench = benchmark_return(cfg)
-    for name in ("swing", "intraday"):
-        if not cfg["strategies"][name]["enabled"]:
-            continue
+    from common import accounts
+    for name, label in accounts(cfg):
         tc = trading_client(name)
         a = tc.get_account()
         eq, last = float(a.equity), float(a.last_equity)
@@ -70,7 +69,7 @@ def _main():
         log_row("equity", {"date": today, "strategy": name, "equity": round(eq, 2),
                            "day_pnl": round(day, 2), "total_pct": round(total, 2),
                            "benchmark_pct": round(bench, 2), "open_positions": npos})
-        lines.append(f"\n{name.upper()}\nالرصيد: ${eq:,.0f}\nاليوم: {day:+,.0f}$\n"
+        lines.append(f"\n{label.upper()}\nالرصيد: ${eq:,.0f}\nاليوم: {day:+,.0f}$\n"
                      f"من البداية: {total:+.2f}% | {cfg['benchmark']}: {bench:+.2f}%\nصفقات مفتوحة: {npos}")
     lines.append("\n(فلوس وهمية — تجربة)")
     telegram("\n".join(lines))

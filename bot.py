@@ -124,6 +124,67 @@ def run_swing(cfg, symbols):
         alert("swing", sym, "BUY", f"{qty} سهم بسعر {price:.2f}$ | وقف {price*(1-p['stop_loss_pct']):.2f} | هدف {price*(1+p['take_profit_pct']):.2f}")
 
 
+
+# ================= MOMENTUM (monthly rotation, uses the swing paper account) =================
+def momentum_picks(closes: pd.DataFrame, top, lookback):
+    """Top `top` symbols by `lookback`-day return, positive returns only (same rule as backtest.py)."""
+    if len(closes) <= lookback:
+        return [], {}
+    ret = (closes.iloc[-1] / closes.iloc[-lookback - 1] - 1).dropna()
+    ret = ret[ret > 0].sort_values(ascending=False)
+    return list(ret.index[:top]), ret.to_dict()
+
+
+def run_momentum(cfg, symbols):
+    import time as _t
+    from zoneinfo import ZoneInfo
+    from alpaca.data.timeframe import TimeFrame
+    from alpaca.trading.enums import OrderClass, OrderSide, QueryOrderStatus, TimeInForce
+    from alpaca.trading.requests import (GetCalendarRequest, GetOrdersRequest, MarketOrderRequest,
+                                         StopLossRequest)
+    p = cfg["strategies"]["momentum"]
+    tc, dc = trading_client("swing"), data_client("swing")
+    clock = tc.get_clock()
+    if not clock.is_open:
+        return print("market closed")
+    today = clock.timestamp.astimezone(ZoneInfo("America/New_York")).date()
+    month_days = tc.get_calendar(GetCalendarRequest(start=today.replace(day=1), end=today))
+    first_day = bool(month_days) and month_days[0].date == today
+    positions = {pos.symbol: pos for pos in tc.get_all_positions()}
+    if positions and not first_day:
+        return  # hold for the month; the per-position stop order guards the downside
+    since = dt.datetime.combine(today, dt.time(0), tzinfo=ZoneInfo("America/New_York"))
+    traded = [o for o in tc.get_orders(GetOrdersRequest(status=QueryOrderStatus.ALL, after=since, limit=50))
+              if str(getattr(o.type, "value", o.type)).lower() == "market"]
+    if traded:
+        return  # already rebalanced today
+
+    bars = get_bars(dc, symbols, TimeFrame.Day, now_utc() - dt.timedelta(days=220))
+    closes = pd.DataFrame({s: df["close"] for s, df in bars.items()}).sort_index()
+    picks, rets = momentum_picks(closes, p["top"], p["lookback_days"])
+    for sym in [s for s in positions if s not in picks]:
+        close(tc, sym, "rebalance", "momentum")
+    if any(s not in picks for s in positions):
+        _t.sleep(5)  # let the sells settle into cash
+    acct = tc.get_account()
+    equity, cash = float(acct.equity), float(acct.cash)  # cash only: never touch margin buying power
+    for rank, sym in enumerate(picks, 1):
+        if sym in positions:
+            continue
+        price = float(closes[sym].dropna().iloc[-1])
+        qty = int(min(equity * p["position_pct"], cash) // price)
+        if qty < 1:
+            continue
+        tc.submit_order(MarketOrderRequest(symbol=sym, qty=qty, side=OrderSide.BUY, time_in_force=TimeInForce.GTC,
+                                           order_class=OrderClass.OTO,
+                                           stop_loss=StopLossRequest(stop_price=round(price * (1 - p["stop_loss_pct"]), 2))))
+        cash -= qty * price
+        reason = f"mom={rets[sym] * 100:.1f}% rank={rank} qty={qty} px={price:.2f}"
+        log_row("trades_momentum", {"time": now_utc().isoformat(), "symbol": sym, "action": "BUY", "reason": reason})
+        alert("momentum", sym, "BUY", f"{qty} سهم بسعر {price:.2f}$ | رقم {rank} في القوة (طلع {rets[sym] * 100:.0f}% في ٦ شهور) | وقف حماية {price * (1 - p['stop_loss_pct']):.2f}")
+    if not picks:
+        telegram("📭 Momentum: مفيش ولا سهم في القائمة طالع آخر ٦ شهور، فالحساب فضل كاش الشهر ده.")
+
 # ================= INTRADAY =================
 def orb_signal(day_bars: pd.DataFrame, session_open, p):
     """Opening-range breakout on 5-min bars. Returns (entry, stop, target) or None."""

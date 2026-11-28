@@ -64,16 +64,18 @@ def _exit_reason(order, logged):
 def build():
     cfg = load_config()
     trades, open_pos = [], []
-    for strategy in ("swing", "intraday"):
-        if not cfg["strategies"][strategy]["enabled"]:
-            continue
-        tc = trading_client(strategy)
-        rows = _csv_rows(strategy)
+    from common import accounts
+    mom_start = cfg["strategies"].get("momentum", {}).get("start_date", "9999-12-31")
+    for acct, label in accounts(cfg):
+        tc = trading_client(acct)
+        rows = _csv_rows("swing") + _csv_rows("momentum") if acct == "swing" else _csv_rows(acct)
         lots = {}  # symbol -> list of open lots
         for o in _filled_orders(tc):
             sym, qty, px = o.symbol, float(o.filled_qty), float(o.filled_avg_price)
             side = str(getattr(o.side, "value", o.side)).lower()
             if side == "buy":
+                strategy = label if acct != "swing" else (
+                    "momentum" if o.filled_at.date().isoformat() >= mom_start and label == "momentum" else "swing")
                 lots.setdefault(sym, []).append({
                     "strategy": strategy, "symbol": sym, "qty": qty, "entry_px": px,
                     "entry_time": o.filled_at.isoformat(),

@@ -46,6 +46,19 @@ def load_whitelist(cfg, today=None):
     return symbols
 
 
+def accounts(cfg):
+    """(paper account, strategy label) pairs that are live. Momentum runs on the swing account."""
+    st = cfg["strategies"]
+    out = []
+    if st.get("momentum", {}).get("enabled"):
+        out.append(("swing", "momentum"))
+    elif st["swing"]["enabled"]:
+        out.append(("swing", "swing"))
+    if st["intraday"]["enabled"]:
+        out.append(("intraday", "intraday"))
+    return out
+
+
 def keys(strategy):
     p = strategy.upper()
     return os.environ[f"{p}_KEY"], os.environ[f"{p}_SECRET"]

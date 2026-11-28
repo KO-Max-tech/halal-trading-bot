@@ -5,7 +5,8 @@ import datetime as dt
 
 from common import LOGS, keys
 
-STRAT_AR = {"swing": "Swing (يمسك أيام)", "intraday": "Intraday (نفس اليوم)"}
+STRAT_AR = {"swing": "Swing (يمسك أيام)", "intraday": "Intraday (نفس اليوم)",
+            "momentum": "Momentum (أقوى ٥ أسهم، يمسكهم شهر)"}
 EXIT_AR = {"limit": "🎯 جني ربح — السعر وصل للهدف",
            "stop": "🛑 وقف خسارة — السعر نزل لحد الوقف فالبوت خرج عشان يحمي الفلوس",
            "below_sma20": "📉 الاتجاه انكسر — السهم قفل تحت متوسط ٢٠ يوم",
@@ -25,6 +26,8 @@ def _csv_reasons(strategy, action):
 
 def _buy_reason_ar(strategy, raw):
     extra = f" ({raw})" if raw else ""
+    if strategy == "momentum":
+        return "من أقوى ٥ أسهم في القائمة الحلال آخر ٦ شهور، هيتمسك لحد أول الشهر الجاي" + extra
     if strategy == "swing":
         return "السهم في اتجاه صاعد (فوق متوسط ٥٠ يوم) ونزل تصحيح وبدأ يرجع يطلع" + extra
     return "السعر كسر أعلى نقطة في أول ٣٠ دقيقة بفوليوم عالي" + extra
@@ -115,11 +118,11 @@ def detailed_report(today_ny):
     cfg = load_config()
     day_start = dt.datetime.combine(today_ny, dt.time(0, 0), ZoneInfo("America/New_York")).astimezone(dt.timezone.utc)
     lines, touched = [f"📒 تفاصيل صفقات {today_ny}"], set()
-    for name in ("swing", "intraday"):
-        if cfg["strategies"][name]["enabled"]:
-            sec, t = strategy_section(name, trading_client(name), day_start)
-            lines += sec
-            touched |= t
+    from common import accounts
+    for acct, label in accounts(cfg):
+        sec, t = strategy_section(label, trading_client(acct), day_start)
+        lines += sec
+        touched |= t
     news = _news(touched, day_start - dt.timedelta(hours=12))
     if news:
         lines.append("\n📰 أخبار الأسهم دي:")

@@ -100,6 +100,11 @@ footer { font-size: .8rem; color: var(--muted); }
   <div class="kpis" id="kpis"></div>
 
   <section>
+    <h2>عدّاد الهدف: ١٠٠$ في اليوم</h2>
+    <div class="road" id="goal"></div>
+  </section>
+
+  <section>
     <h2>الطريق للتداول بفلوس حقيقية</h2>
     <div class="road">
       <div class="verdict" id="verdict"></div>
@@ -122,6 +127,7 @@ footer { font-size: .8rem; color: var(--muted); }
     <h2>الصفقات يوم بيوم</h2>
     <div class="filters" role="group" aria-label="فلتر الاستراتيجية">
       <button type="button" id="f-all" data-f="all" aria-pressed="true">الكل</button>
+      <button type="button" id="f-momentum" data-f="momentum" aria-pressed="false">Momentum</button>
       <button type="button" id="f-swing" data-f="swing" aria-pressed="false">Swing</button>
       <button type="button" id="f-intraday" data-f="intraday" aria-pressed="false">Intraday</button>
     </div>
@@ -154,6 +160,14 @@ footer { font-size: .8rem; color: var(--muted); }
   <section>
     <h2>الاستراتيجيتين ببساطة</h2>
     <div class="explain">
+      <article>
+        <h3>Momentum <span class="muted" style="font-weight:400">(بيمسك أقوى ٥ أسهم شهر)</span></h3>
+        <p style="margin:0">كل <b>أول يوم تداول في الشهر</b> بيرتب الأسهم الحلال حسب اللي طلع أكتر حاجة آخر ٦ شهور، وبيشتري أقوى ٥ (٢٠٪ لكل سهم) ويمسكهم الشهر كله.</p>
+        <ul>
+          <li>أول الشهر الجاي: السهم اللي خرج من أقوى ٥ يتباع، واللي دخل يتشرى.</li>
+          <li>وقف حماية لكل سهم لو وقع ٢٥٪. ولو مفيش سهم طالع، الحساب يفضل كاش.</li>
+        </ul>
+      </article>
       <article>
         <h3>Swing <span class="muted" style="font-weight:400">(بيمسك السهم أيام)</span></h3>
         <p style="margin:0">بيدوّر على سهم <b>ماشي في طلوع</b> على المدى المتوسط، ونزل نزلة صغيرة، وبدأ يرجع يطلع تاني. بيشتري في النزلة دي.</p>
@@ -204,6 +218,7 @@ const DATA = /*DATA*/null;
   const shortDay = (iso) => new Intl.DateTimeFormat("ar-EG", { timeZone: TZ, day: "numeric", month: "short" }).format(new Date(iso));
   const kv = (s) => Object.fromEntries((s || "").split(/\s+/).map((x) => x.split("=")).filter((x) => x.length === 2));
   const pct = (x) => Math.round(x * 100) + "٪";
+  const STRAT = { swing: "Swing", intraday: "Intraday", momentum: "Momentum" };
   const CO = {
     AAPL: ["Apple", "آبل: آيفون وماك وآيباد. منافس سامسونج الأول في الموبايلات"],
     NVDA: ["NVIDIA", "إنفيديا: كروت الشاشة والشرايح اللي بتشغّل الذكاء الاصطناعي"],
@@ -228,6 +243,9 @@ const DATA = /*DATA*/null;
 
   function whyBuy(t) {
     const r = kv(t.entry_reason);
+    if (t.strategy === "momentum") {
+      return `السهم ده كان رقم ${n(r.rank ?? "؟")} في <b>أقوى الأسهم الحلال</b> في القائمة آخر ٦ شهور (طلع ${n(r.mom ?? "؟")}). البوت كل أول شهر بيشتري أقوى ٥ ويمسكهم شهر، ومعاه وقف حماية لو السهم وقع ٢٥٪.`;
+    }
     if (t.strategy === "swing") {
       return `السهم كان في <b>اتجاه صاعد</b> (سعره فوق متوسط آخر ${P.sma_trend ?? 50} يوم)، ونزل نزلة صغيرة (RSI كان تحت ${P.rsi_entry_max ?? 40}) وبدأ يرجع يطلع. RSI وقت الإشارة كان ${n(r.rsi ?? "؟")}. الوقف اتحط عند −${pct(P.stop_loss_pct ?? .05)} والهدف عند +${pct(P.take_profit_pct ?? .10)}.`;
     }
@@ -239,6 +257,7 @@ const DATA = /*DATA*/null;
   }
   function whySell(t) {
     const r = t.exit_reason || "";
+    if (r === "rebalance") return `<b>أول الشهر</b> السهم خرج من قايمة أقوى ٥، فاتباع ودخل مكانه سهم أقوى.`;
     if (r === "take_profit") return `<b>وصل للهدف</b>، فاتباع أوتوماتيك واتحجز المكسب.`;
     if (r === "stop_loss") return `<b>ضرب الوقف</b>، فاتباع أوتوماتيك علشان الخسارة متكبرش. ده جزء طبيعي من الخطة.`;
     if (r === "end_of_day") return `<b>قفل قبل إغلاق السوق</b> بربع ساعة. Intraday ممنوع يبات بصفقة لتاني يوم.`;
@@ -278,6 +297,22 @@ const DATA = /*DATA*/null;
     [`الحساب مقابل ${D.benchmark}`, `<span class="${cls(totalPct - bench)}">${n(fmtPct(totalPct))}</span>`, `${D.benchmark}: ${n(fmtPct(bench))} من البداية`],
   ].map(([l, v, s]) => `<div class="kpi"><span class="label">${l}</span><span class="value">${v}</span><span class="sub">${s}</span></div>`).join("");
 
+
+
+  // Goal tracker: Khaled's plan (28 Nov 2026): start $1,000 when real trading begins, then 1,000 AED/month
+  (function goal() {
+    const PLAN = { start: 1000, monthly: Math.round(1000 / 3.6725), begin: "2027-02-18", daily: 100, realEquity: 0 };
+    const yearsTo = (r, frac) => { const i = Math.pow(1 + r, 1 / 12) - 1, T = PLAN.daily * 365 / r * frac; let v = PLAN.start, m = 0; while (v < T && m < 1200) { v = v * (1 + i) + PLAN.monthly; m++; } return m; };
+    const when = (m) => { const d = new Date(PLAN.begin + "T12:00:00Z"); d.setUTCMonth(d.getUTCMonth() + m); return new Intl.DateTimeFormat("ar-EG", { timeZone: "UTC", month: "long", year: "numeric" }).format(d); };
+    const nowDaily = PLAN.realEquity * 0.10 / 365, pctNow = Math.min(nowDaily / PLAN.daily * 100, 100);
+    const rows = [0.10, 0.15].map((r) => `<tr><td>${r === 0.10 ? "١٠٪ في السنة (زي SPUS)" : "١٥٪ في السنة (لو Momentum نجحت)"}</td>${[0.25, 0.5, 1].map((f) => `<td>${when(yearsTo(r, f))}</td>`).join("")}</tr>`).join("");
+    $("goal").innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><b style="font-size:1.6rem" class="num">${pctNow.toFixed(0)}%</b><span class="muted">دخل يومي من فلوس حقيقية: ${n("$" + nowDaily.toFixed(2))} من ${n("$100")}</span></div>
+      <div class="crit-row" style="grid-template-columns:minmax(0,1fr)"><div class="bar" style="grid-column:1"><span style="width:${Math.max(pctNow, 0.5)}%"></span></div></div>
+      <p class="muted" style="margin:0">الخطة: نبدأ بـ ${n("$" + PLAN.start.toLocaleString("en-US"))} لما التجربة تنجح (بعد ١٨ فبراير ٢٠٢٧)، وبعدين ١,٠٠٠ درهم (حوالي ${n("$" + PLAN.monthly)}) كل شهر، والمكسب كله يرجع يشتغل لحد ما نوصل.</p>
+      <div style="overflow-x:auto"><table style="border-collapse:collapse;width:100%;min-width:420px;font-size:.88rem"><thead><tr style="color:var(--muted);font-size:.78rem"><th style="text-align:start;padding:6px">لو كسبنا</th><th style="text-align:start;padding:6px">٢٥$ في اليوم</th><th style="text-align:start;padding:6px">٥٠$</th><th style="text-align:start;padding:6px">١٠٠$ 🎯</th></tr></thead><tbody>${rows.replace(/<td>/g, '<td style="padding:6px;border-top:1px solid var(--line)">')}</tbody></table></div>
+      <p class="muted" style="margin:0;font-size:.85rem">أسرع طريق: كل ما المبلغ الشهري يزيد، المدة تقل جامد. مثلاً لو بقى ٢,٠٠٠ درهم، الـ ١٠٠$ تقرب حوالي ٤ سنين.</p>`;
+  })();
 
   // Road to real money: criteria agreed 28 Nov 2026 + day-by-day calendar to 18 Feb 2027
   (function road() {
@@ -367,7 +402,7 @@ const DATA = /*DATA*/null;
   function card(t) {
     const invested = t.qty * t.entry_px;
     return `<article class="trade">
-      <div class="t-top"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="sym">${t.symbol}</span><span style="font-weight:600">${coName(t.symbol)}</span><span class="pill">${t.strategy === "swing" ? "Swing" : "Intraday"}</span></div>
+      <div class="t-top"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="sym">${t.symbol}</span><span style="font-weight:600">${coName(t.symbol)}</span><span class="pill">${STRAT[t.strategy] || t.strategy}</span></div>
       <div class="pnl ${cls(t.pnl)}">${n(fmt$(t.pnl))} <span style="font-size:.85rem">${n(fmtPct(t.pnl_pct))}</span></div></div>
       <div class="muted" style="font-size:.88rem;margin-top:-6px">${coDesc(t.symbol)}</div>
       <div class="legs">
@@ -383,7 +418,7 @@ const DATA = /*DATA*/null;
     document.querySelectorAll(".filters button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.f === filter)));
     const list = trades.filter((t) => filter === "all" || t.strategy === filter);
     const open = (D.open || []).filter((t) => filter === "all" || t.strategy === filter);
-    $("open").innerHTML = open.length ? `<div class="day"><div class="day-head"><h3>صفقات لسه مفتوحة</h3><span class="muted">${n(open.length)}</span></div>${open.map((t) => `<article class="trade"><div class="t-top"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="sym">${t.symbol}</span><span style="font-weight:600">${coName(t.symbol)}</span><span class="pill">${t.strategy === "swing" ? "Swing" : "Intraday"}</span></div><div class="pnl ${cls(t.pnl)}">${n(fmt$(t.pnl))} <span style="font-size:.85rem">${n(fmtPct(t.pnl_pct))}</span></div></div><div class="muted" style="font-size:.88rem;margin-top:-6px">${coDesc(t.symbol)}</div><div class="legs"><div><span class="k">شراء</span><span>${shortDay(t.entry_time)} · ${n(time(t.entry_time))} · ${n(t.qty)} سهم بـ ${n("$" + t.entry_px.toFixed(2))}</span></div><div><span class="k">السعر دلوقتي</span><span>${n("$" + t.current_px.toFixed(2))} (مكسب/خسارة على الورق)</span></div></div><div class="why"><p><b>ليه اشترينا؟</b> ${whyBuy(t)}</p></div></article>`).join("")}</div>` : "";
+    $("open").innerHTML = open.length ? `<div class="day"><div class="day-head"><h3>صفقات لسه مفتوحة</h3><span class="muted">${n(open.length)}</span></div>${open.map((t) => `<article class="trade"><div class="t-top"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="sym">${t.symbol}</span><span style="font-weight:600">${coName(t.symbol)}</span><span class="pill">${STRAT[t.strategy] || t.strategy}</span></div><div class="pnl ${cls(t.pnl)}">${n(fmt$(t.pnl))} <span style="font-size:.85rem">${n(fmtPct(t.pnl_pct))}</span></div></div><div class="muted" style="font-size:.88rem;margin-top:-6px">${coDesc(t.symbol)}</div><div class="legs"><div><span class="k">شراء</span><span>${shortDay(t.entry_time)} · ${n(time(t.entry_time))} · ${n(t.qty)} سهم بـ ${n("$" + t.entry_px.toFixed(2))}</span></div><div><span class="k">السعر دلوقتي</span><span>${n("$" + t.current_px.toFixed(2))} (مكسب/خسارة على الورق)</span></div></div><div class="why"><p><b>ليه اشترينا؟</b> ${whyBuy(t)}</p></div></article>`).join("")}</div>` : "";
     const groups = {};
     list.forEach((t) => (groups[dayKey(t.exit_time)] ||= []).push(t));
     const keys = Object.keys(groups).sort().reverse();

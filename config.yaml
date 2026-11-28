@@ -25,6 +25,13 @@ strategies:
     stop_loss_pct: 0.05     # وقف خسارة ٥٪
     take_profit_pct: 0.10   # جني ربح ١٠٪
     max_hold_days: 10
+  momentum:                 # كل أول شهر: أقوى ٥ أسهم من القائمة الحلال، على حساب Swing التجريبي (وافق خالد 28 نوفمبر)
+    enabled: false          # بيتفعّل بعد موافقة خالد على الوقف والخسارة اليومية
+    start_date: "2026-12-01"
+    top: 5
+    lookback_days: 126      # ٦ شهور تداول
+    position_pct: 0.20      # ٢٠٪ للسهم (موافقة خالد 28 نوفمبر، للاستراتيجية دي بس)
+    stop_loss_pct: 0.25     # وقف حماية لكل سهم لو وقع ٢٥٪
   intraday:                 # يشتري ويبيع نفس اليوم
     enabled: true
     opening_range_minutes: 30

@@ -6,7 +6,7 @@ import time
 
 import requests
 
-from bot import run_intraday, run_swing
+from bot import run_intraday, run_momentum, run_swing
 from common import load_config, load_whitelist, telegram, trading_client
 
 MAX_RUNTIME = 5 * 3600 + 40 * 60   # stay under GitHub's 6h job limit
@@ -78,8 +78,11 @@ def main():
             print("market closed — session done")
             break
         jobs = [("intraday", run_intraday)]
-        if time.time() - last_swing >= 3600 and cfg["strategies"]["swing"]["enabled"]:
-            jobs.append(("swing", run_swing))
+        if time.time() - last_swing >= 3600:
+            if cfg["strategies"]["swing"]["enabled"]:
+                jobs.append(("swing", run_swing))
+            if cfg["strategies"].get("momentum", {}).get("enabled"):
+                jobs.append(("momentum", run_momentum))
             last_swing = time.time()
         for name, fn in jobs:
             if not cfg["strategies"][name]["enabled"]:
