@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
     inputs:
       task:
-        description: "session | report | test"
+        description: "session | report | test | backtest"
         default: report
 
 permissions:
@@ -35,7 +35,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 355
     concurrency:
-      group: ${{ (github.event.schedule == '23 21 * * 1-5' || github.event.schedule == '53 23 * * 1-5' || github.event.inputs.task == 'report') && 'report' || 'session' }}
+      group: ${{ (github.event.schedule == '23 21 * * 1-5' || github.event.schedule == '53 23 * * 1-5' || github.event.inputs.task == 'report') && 'report' || (github.event.inputs.task == 'backtest' && 'backtest' || 'session') }}
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
@@ -55,6 +55,7 @@ jobs:
       - name: Run
         run: |
           if [ "${{ steps.pick.outputs.task }}" = "report" ]; then python report.py
+          elif [ "${{ steps.pick.outputs.task }}" = "backtest" ]; then python backtest.py
           elif [ "${{ steps.pick.outputs.task }}" = "test" ]; then python -c "from common import telegram; telegram('🧪 رسالة تجربة من بوت التداول. لو شايفها يبقى تليجرام شغال تمام ✅')"
           else python runner.py; fi
       - name: Tell Khaled if the run failed
