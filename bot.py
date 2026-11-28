@@ -47,6 +47,8 @@ def close(tc, symbol, reason, strategy):
 def alert(strategy, symbol, action, reason):
     """Telegram ping for every trade so Khaled sees it live. Never breaks trading."""
     icon = "🟢 شراء" if action == "BUY" else "🔴 بيع"
+    reason = {"rebalance": "خرج من أقوى ٥ أسهم أول الشهر", "below_sma20": "نزل تحت متوسط ٢٠ يوم",
+              "max_hold": "عدّى ١٠ أيام", "end_of_day": "قفل قبل الإغلاق"}.get(reason, reason)
     try:
         telegram(f"{icon} [{strategy}] {symbol}\n{reason}")
     except Exception as e:  # noqa: BLE001
