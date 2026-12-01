@@ -13,3 +13,5 @@ date,strategy,equity,day_pnl,total_pct,benchmark_pct,open_positions
 2026-11-25,intraday,100295.95,0.0,0.3,-2.69,0
 2026-11-27,swing,99904.5,0.0,-0.1,-1.29,0
 2026-11-27,intraday,100295.95,0.0,0.3,-1.29,0
+2026-11-30,swing,99904.5,0.0,-0.1,-0.27,0
+2026-11-30,intraday,100295.95,0.0,0.3,-0.27,0
