@@ -5,6 +5,8 @@ name: halal-trading-bot
 # and simply continue until the close. All times UTC, off the busy :00 minute.
 on:
   schedule:
+    - cron: "37 9 * * 1-5"    # session, early: GitHub often fires hours late, runner waits for the open
+    - cron: "37 11 * * 1-5"   # session backup
     - cron: "7 13 * * 1-5"    # session (waits for the open)
     - cron: "37 14 * * 1-5"   # session backup
     - cron: "7 16 * * 1-5"    # session backup

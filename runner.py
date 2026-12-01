@@ -10,7 +10,7 @@ from bot import run_intraday, run_momentum, run_swing
 from common import load_config, load_whitelist, telegram, trading_client
 
 MAX_RUNTIME = 5 * 3600 + 40 * 60   # stay under GitHub's 6h job limit
-MAX_WAIT_FOR_OPEN = 2 * 3600       # if started early, wait up to 2h for the open
+MAX_WAIT_FOR_OPEN = 4 * 3600 + 30 * 60  # GitHub crons fire hours late: a run that starts early waits up to 4.5h, then chains
 
 
 def chain_next_run():
