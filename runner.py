@@ -51,7 +51,7 @@ def main():
             # tell Khaled once on a market holiday (the 17:15-17:20 Dubai start), not on every backup cron
             from zoneinfo import ZoneInfo
             now_dxb = clock.timestamp.astimezone(ZoneInfo("Asia/Dubai"))
-            if os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch" and now_dxb.hour == 17 \
+            if os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch" and now_dxb.hour == 17 and now_dxb.weekday() < 5 \
                     and clock.next_open.date() != clock.timestamp.date():
                 notify("😴 السوق الأمريكي قافل النهارده (أجازة). البوت مش هيتداول، "
                        f"وهيرجع يشتغل أول ما السوق يفتح ({clock.next_open.astimezone(ZoneInfo('Asia/Dubai')):%d/%m %H:%M} دبي).")
