@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-01T12:19+00:00",
+ "generated": "2026-12-02T16:53+00:00",
  "starting_equity": 100000,
  "benchmark": "SPUS",
  "trades": [
@@ -82,7 +82,74 @@
    "pnl_pct": -0.19
   }
  ],
- "open": [],
+ "open": [
+  {
+   "strategy": "momentum",
+   "symbol": "JNJ",
+   "qty": 74.0,
+   "entry_px": 269.29,
+   "entry_time": "2026-12-02T14:32:01.544630+00:00",
+   "entry_reason": "",
+   "current_px": 270.19,
+   "pnl": 66.6,
+   "pnl_pct": 0.33
+  },
+  {
+   "strategy": "momentum",
+   "symbol": "LLY",
+   "qty": 14.0,
+   "entry_px": 1408.14,
+   "entry_time": "2026-12-02T14:33:23.681031+00:00",
+   "entry_reason": "",
+   "current_px": 1414.805,
+   "pnl": 93.31,
+   "pnl_pct": 0.47
+  },
+  {
+   "strategy": "momentum",
+   "symbol": "HD",
+   "qty": 56.0,
+   "entry_px": 355.754643,
+   "entry_time": "2026-12-02T14:34:16.066225+00:00",
+   "entry_reason": "",
+   "current_px": 357.3388,
+   "pnl": 88.71,
+   "pnl_pct": 0.45
+  },
+  {
+   "strategy": "momentum",
+   "symbol": "AAPL",
+   "qty": 57.0,
+   "entry_px": 351.099298,
+   "entry_time": "2026-12-02T14:34:44.573284+00:00",
+   "entry_reason": "",
+   "current_px": 351.25,
+   "pnl": 8.59,
+   "pnl_pct": 0.04
+  },
+  {
+   "strategy": "momentum",
+   "symbol": "PG",
+   "qty": 115.0,
+   "entry_px": 172.50487,
+   "entry_time": "2026-12-02T14:34:45.464710+00:00",
+   "entry_reason": "",
+   "current_px": 173.705,
+   "pnl": 138.01,
+   "pnl_pct": 0.7
+  },
+  {
+   "strategy": "intraday",
+   "symbol": "HD",
+   "qty": 28.0,
+   "entry_px": 358.07,
+   "entry_time": "2026-12-02T15:26:17.845212+00:00",
+   "entry_reason": "",
+   "current_px": 357.3388,
+   "pnl": -20.47,
+   "pnl_pct": -0.2
+  }
+ ],
  "equity": [
   {
    "date": "2026-11-18",
