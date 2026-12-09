@@ -6,14 +6,10 @@ name: halal-trading-bot
 on:
   schedule:
     - cron: "37 9 * * 1-5"    # session, early: GitHub often fires hours late, runner waits for the open
-    - cron: "37 11 * * 1-5"   # session backup
-    - cron: "7 12 * * 1-5"    # session backup (added 3 Dec: 1 Dec had no session at all)
-    - cron: "47 12 * * 1-5"   # session backup
+    - cron: "7 12 * * 1-5"    # session backup (repo public since 9 Dec: minutes are free; 5 session starts kept)
     - cron: "7 13 * * 1-5"    # session (waits for the open)
     - cron: "41 13 * * 1-5"   # session backup
-    - cron: "37 14 * * 1-5"   # session backup
     - cron: "7 16 * * 1-5"    # session backup
-    - cron: "7 18 * * 1-5"    # session backup
     - cron: "23 21 * * 1-5"   # daily report
     - cron: "53 23 * * 1-5"   # report backup (skipped if already sent)
   workflow_dispatch:
