@@ -38,6 +38,32 @@ def dubai(ts):
     return ts.astimezone(ZoneInfo("Asia/Dubai")).strftime("%H:%M")
 
 
+def live_snapshot():
+    """Rebuild the trade journal page mid-session and push it, so the page is never more than an hour old."""
+    if not os.environ.get("GITHUB_ACTIONS"):
+        return
+    import subprocess
+    try:
+        import build_html
+        import journal
+        journal.build()
+        build_html.build()
+        sh = lambda *a: subprocess.run(list(a), capture_output=True, text=True, timeout=120)
+        sh("git", "config", "user.name", "bot")
+        sh("git", "config", "user.email", "bot@users.noreply.github.com")
+        sh("git", "add", "logs/")
+        if sh("git", "diff", "--cached", "--quiet").returncode == 0:
+            return
+        sh("git", "commit", "-m", "live update")
+        for _ in range(3):
+            if sh("git", "pull", "--rebase", "-X", "theirs").returncode == 0 and sh("git", "push").returncode == 0:
+                return print("live snapshot pushed")
+            sh("git", "rebase", "--abort")
+            time.sleep(10)
+    except Exception as e:  # noqa: BLE001 — never let the page stop the trading loop
+        print(f"[live snapshot error] {e}")
+
+
 def main():
     cfg = load_config()
     syms = load_whitelist(cfg)
@@ -63,7 +89,7 @@ def main():
     else:
         notify(f"🟢 البوت شغال والسوق مفتوح، وهيكمّل لحد الإغلاق الساعة {dubai(clock.next_close)} دبي.")
 
-    last_swing, errors = 0.0, 0
+    last_swing, last_snap, errors = 0.0, time.time(), 0
     while True:
         if time.time() - start >= MAX_RUNTIME:
             if clock_client.get_clock().is_open:
@@ -94,6 +120,9 @@ def main():
                 print(f"[{name} error] {e}")
                 if errors <= 3:
                     notify(f"⚠️ مشكلة في {name}: {e}\nالبوت لسه شغال وبيحاول تاني بعد ٥ دقايق.")
+        if time.time() - last_snap >= 3600:
+            live_snapshot()
+            last_snap = time.time()
         time.sleep(300)
 
     # send the daily report right after the session, so it no longer depends on a GitHub cron
