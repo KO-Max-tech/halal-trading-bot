@@ -70,7 +70,21 @@ def main():
     clock_client = trading_client("intraday")
     start = time.time()
 
-    clock = clock_client.get_clock()
+    clock = None
+    for attempt in range(4):  # Alpaca's paper API sometimes times out (often during weekend maintenance)
+        try:
+            clock = clock_client.get_clock()
+            break
+        except Exception as e:  # noqa: BLE001
+            print(f"[alpaca clock error, try {attempt + 1}] {e}")
+            time.sleep(30)
+    if clock is None:
+        from zoneinfo import ZoneInfo
+        import datetime as _dt
+        if _dt.datetime.now(ZoneInfo("America/New_York")).weekday() >= 5:
+            return print("Alpaca unreachable on a weekend — market is closed anyway, nothing to do")
+        notify("⚠️ Alpaca مش بيرد دلوقتي، والبوت مقدرش يبدأ. هيحاول تاني مع المنبه الجاي.")
+        raise SystemExit(1)
     if not clock.is_open:
         wait = (clock.next_open - clock.timestamp).total_seconds()
         if wait > MAX_WAIT_FOR_OPEN:
