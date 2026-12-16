@@ -1,8 +1,34 @@
 {
- "generated": "2026-12-16T20:02+00:00",
+ "generated": "2026-12-16T21:02+00:00",
  "starting_equity": 100000,
  "benchmark": "SPUS",
  "trades": [
+  {
+   "strategy": "intraday",
+   "symbol": "JNJ",
+   "qty": 39.0,
+   "entry_px": 255.91,
+   "entry_time": "2026-12-16T15:41:23.371758+00:00",
+   "entry_reason": "ORB qty=39 px=255.63 sl=251.37 tp=264.16",
+   "exit_px": 254.34,
+   "exit_time": "2026-12-16T20:47:58.890271+00:00",
+   "exit_reason": "end_of_day",
+   "pnl": -61.23,
+   "pnl_pct": -0.61
+  },
+  {
+   "strategy": "intraday",
+   "symbol": "ADBE",
+   "qty": 49.0,
+   "entry_px": 200.73,
+   "entry_time": "2026-12-16T19:42:44.578649+00:00",
+   "entry_reason": "ORB qty=49 px=200.47 sl=194.98 tp=211.45",
+   "exit_px": 200.51,
+   "exit_time": "2026-12-16T20:47:58.237007+00:00",
+   "exit_reason": "end_of_day",
+   "pnl": -10.78,
+   "pnl_pct": -0.11
+  },
   {
    "strategy": "intraday",
    "symbol": "LLY",
@@ -220,9 +246,9 @@
    "entry_px": 269.29,
    "entry_time": "2026-12-02T14:32:01.544630+00:00",
    "entry_reason": "mom=19.6% rank=3 qty=74 px=267.36",
-   "current_px": 255.05,
-   "pnl": -1053.76,
-   "pnl_pct": -5.29
+   "current_px": 253.5,
+   "pnl": -1168.46,
+   "pnl_pct": -5.86
   },
   {
    "strategy": "momentum",
@@ -231,9 +257,9 @@
    "entry_px": 1408.14,
    "entry_time": "2026-12-02T14:33:23.681031+00:00",
    "entry_reason": "mom=28.8% rank=1 qty=14 px=1394.50",
-   "current_px": 1334.49,
-   "pnl": -1031.1,
-   "pnl_pct": -5.23
+   "current_px": 1326.7,
+   "pnl": -1140.16,
+   "pnl_pct": -5.78
   },
   {
    "strategy": "momentum",
@@ -242,9 +268,9 @@
    "entry_px": 355.754643,
    "entry_time": "2026-12-02T14:34:16.066225+00:00",
    "entry_reason": "mom=13.6% rank=4 qty=56 px=355.61",
-   "current_px": 329.68,
-   "pnl": -1460.18,
-   "pnl_pct": -7.33
+   "current_px": 328.54,
+   "pnl": -1524.02,
+   "pnl_pct": -7.65
   },
   {
    "strategy": "momentum",
@@ -253,9 +279,9 @@
    "entry_px": 351.099298,
    "entry_time": "2026-12-02T14:34:44.573284+00:00",
    "entry_reason": "mom=12.9% rank=5 qty=57 px=350.13",
-   "current_px": 327.11,
-   "pnl": -1367.39,
-   "pnl_pct": -6.83
+   "current_px": 326.3,
+   "pnl": -1413.56,
+   "pnl_pct": -7.06
   },
   {
    "strategy": "momentum",
@@ -264,31 +290,9 @@
    "entry_px": 172.50487,
    "entry_time": "2026-12-02T14:34:45.464710+00:00",
    "entry_reason": "mom=22.8% rank=2 qty=115 px=172.41",
-   "current_px": 173.37,
-   "pnl": 99.49,
-   "pnl_pct": 0.5
-  },
-  {
-   "strategy": "intraday",
-   "symbol": "JNJ",
-   "qty": 39.0,
-   "entry_px": 255.91,
-   "entry_time": "2026-12-16T15:41:23.371758+00:00",
-   "entry_reason": "ORB qty=39 px=255.63 sl=251.37 tp=264.16",
-   "current_px": 255.05,
-   "pnl": -33.54,
-   "pnl_pct": -0.34
-  },
-  {
-   "strategy": "intraday",
-   "symbol": "ADBE",
-   "qty": 49.0,
-   "entry_px": 200.73,
-   "entry_time": "2026-12-16T19:42:44.578649+00:00",
-   "entry_reason": "ORB qty=49 px=200.47 sl=194.98 tp=211.45",
-   "current_px": 200.965,
-   "pnl": 11.52,
-   "pnl_pct": 0.12
+   "current_px": 172.78,
+   "pnl": 31.64,
+   "pnl_pct": 0.16
   }
  ],
  "equity": [
