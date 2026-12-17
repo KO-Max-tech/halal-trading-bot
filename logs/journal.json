@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-17T18:31+00:00",
+ "generated": "2026-12-17T20:07+00:00",
  "starting_equity": 100000,
  "benchmark": "SPUS",
  "trades": [
@@ -246,9 +246,9 @@
    "entry_px": 269.29,
    "entry_time": "2026-12-02T14:32:01.544630+00:00",
    "entry_reason": "mom=19.6% rank=3 qty=74 px=267.36",
-   "current_px": 252.245,
-   "pnl": -1261.33,
-   "pnl_pct": -6.33
+   "current_px": 251.96,
+   "pnl": -1282.42,
+   "pnl_pct": -6.44
   },
   {
    "strategy": "momentum",
@@ -257,9 +257,9 @@
    "entry_px": 1408.14,
    "entry_time": "2026-12-02T14:33:23.681031+00:00",
    "entry_reason": "mom=28.8% rank=1 qty=14 px=1394.50",
-   "current_px": 1323.53,
-   "pnl": -1184.54,
-   "pnl_pct": -6.01
+   "current_px": 1324.605,
+   "pnl": -1169.49,
+   "pnl_pct": -5.93
   },
   {
    "strategy": "momentum",
@@ -268,9 +268,9 @@
    "entry_px": 355.754643,
    "entry_time": "2026-12-02T14:34:16.066225+00:00",
    "entry_reason": "mom=13.6% rank=4 qty=56 px=355.61",
-   "current_px": 328.58,
-   "pnl": -1521.78,
-   "pnl_pct": -7.64
+   "current_px": 327.805,
+   "pnl": -1565.18,
+   "pnl_pct": -7.86
   },
   {
    "strategy": "momentum",
@@ -279,9 +279,9 @@
    "entry_px": 351.099298,
    "entry_time": "2026-12-02T14:34:44.573284+00:00",
    "entry_reason": "mom=12.9% rank=5 qty=57 px=350.13",
-   "current_px": 329.435,
-   "pnl": -1234.86,
-   "pnl_pct": -6.17
+   "current_px": 328.58,
+   "pnl": -1283.6,
+   "pnl_pct": -6.41
   },
   {
    "strategy": "momentum",
@@ -290,9 +290,9 @@
    "entry_px": 172.50487,
    "entry_time": "2026-12-02T14:34:45.464710+00:00",
    "entry_reason": "mom=22.8% rank=2 qty=115 px=172.41",
-   "current_px": 171.78,
-   "pnl": -83.36,
-   "pnl_pct": -0.42
+   "current_px": 171.66,
+   "pnl": -97.16,
+   "pnl_pct": -0.49
   },
   {
    "strategy": "intraday",
@@ -301,9 +301,9 @@
    "entry_px": 202.92,
    "entry_time": "2026-12-17T18:06:27.895236+00:00",
    "entry_reason": "ORB qty=49 px=202.92 sl=199.68 tp=209.40",
-   "current_px": 201.9601,
-   "pnl": -47.04,
-   "pnl_pct": -0.47
+   "current_px": 202.275,
+   "pnl": -31.6,
+   "pnl_pct": -0.32
   }
  ],
  "equity": [
