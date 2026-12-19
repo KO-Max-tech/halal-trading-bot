@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-18T21:02+00:00",
+ "generated": "2026-12-19T00:42+00:00",
  "starting_equity": 100000,
  "benchmark": "SPUS",
  "trades": [
@@ -311,9 +311,9 @@
    "entry_px": 269.29,
    "entry_time": "2026-12-02T14:32:01.544630+00:00",
    "entry_reason": "mom=19.6% rank=3 qty=74 px=267.36",
-   "current_px": 254.26,
-   "pnl": -1112.22,
-   "pnl_pct": -5.58
+   "current_px": 254.47,
+   "pnl": -1096.68,
+   "pnl_pct": -5.5
   },
   {
    "strategy": "momentum",
@@ -322,9 +322,9 @@
    "entry_px": 1408.14,
    "entry_time": "2026-12-02T14:33:23.681031+00:00",
    "entry_reason": "mom=28.8% rank=1 qty=14 px=1394.50",
-   "current_px": 1317.5,
-   "pnl": -1268.96,
-   "pnl_pct": -6.44
+   "current_px": 1317.3,
+   "pnl": -1271.76,
+   "pnl_pct": -6.45
   },
   {
    "strategy": "momentum",
@@ -333,9 +333,9 @@
    "entry_px": 355.754643,
    "entry_time": "2026-12-02T14:34:16.066225+00:00",
    "entry_reason": "mom=13.6% rank=4 qty=56 px=355.61",
-   "current_px": 332.2,
-   "pnl": -1319.06,
-   "pnl_pct": -6.62
+   "current_px": 331.8727,
+   "pnl": -1337.39,
+   "pnl_pct": -6.71
   },
   {
    "strategy": "momentum",
@@ -344,9 +344,9 @@
    "entry_px": 351.099298,
    "entry_time": "2026-12-02T14:34:44.573284+00:00",
    "entry_reason": "mom=12.9% rank=5 qty=57 px=350.13",
-   "current_px": 337.02,
-   "pnl": -802.52,
-   "pnl_pct": -4.01
+   "current_px": 338.53,
+   "pnl": -716.45,
+   "pnl_pct": -3.58
   },
   {
    "strategy": "momentum",
@@ -355,9 +355,9 @@
    "entry_px": 172.50487,
    "entry_time": "2026-12-02T14:34:45.464710+00:00",
    "entry_reason": "mom=22.8% rank=2 qty=115 px=172.41",
-   "current_px": 174.31,
-   "pnl": 207.59,
-   "pnl_pct": 1.05
+   "current_px": 174.4,
+   "pnl": 217.94,
+   "pnl_pct": 1.1
   }
  ],
  "equity": [
@@ -701,6 +701,24 @@
    "day_pnl": "-63.59",
    "total_pct": "-0.27",
    "benchmark_pct": "-2.44",
+   "open_positions": "0"
+  },
+  {
+   "date": "2026-12-18",
+   "strategy": "swing",
+   "equity": "95609.32",
+   "day_pnl": "860.88",
+   "total_pct": "-4.39",
+   "benchmark_pct": "-1.01",
+   "open_positions": "5"
+  },
+  {
+   "date": "2026-12-18",
+   "strategy": "intraday",
+   "equity": "99738.19",
+   "day_pnl": "4.19",
+   "total_pct": "-0.26",
+   "benchmark_pct": "-1.01",
    "open_positions": "0"
   }
  ]
