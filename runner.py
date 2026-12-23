@@ -6,7 +6,7 @@ import time
 
 import requests
 
-from bot import run_intraday, run_momentum, run_swing
+from bot import renew_stops, run_intraday, run_momentum, run_swing
 from common import load_config, load_whitelist, telegram, trading_client
 
 MAX_RUNTIME = 5 * 3600 + 40 * 60   # stay under GitHub's 6h job limit
@@ -103,7 +103,7 @@ def main():
     else:
         notify(f"🟢 البوت شغال والسوق مفتوح، وهيكمّل لحد الإغلاق الساعة {dubai(clock.next_close)} دبي.")
 
-    last_swing, last_snap, errors = 0.0, time.time(), 0
+    last_swing, last_snap, errors, stops_due = 0.0, time.time(), 0, False
     while True:
         if time.time() - start >= MAX_RUNTIME:
             if clock_client.get_clock().is_open:
@@ -126,12 +126,17 @@ def main():
                 jobs.append(("swing", run_swing))
             if cfg["strategies"].get("momentum", {}).get("enabled"):
                 jobs.append(("momentum", run_momentum))
+                stops_due = True  # after the monthly change, so new buys are seen
             last_swing = time.time()
+        if stops_due:  # hourly, or every loop while a stock is waiting for its stop
+            jobs.append(("momentum", renew_stops))
         for name, fn in jobs:
             if not cfg["strategies"][name]["enabled"]:
                 continue
             try:
-                fn(cfg, syms)
+                result = fn(cfg, syms)
+                if fn is renew_stops:
+                    stops_due = bool(result)
             except Exception as e:  # keep the session alive; alert at most 3 times
                 errors += 1
                 print(f"[{name} error] {e}")

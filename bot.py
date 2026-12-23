@@ -197,6 +197,149 @@ def run_momentum(cfg, symbols):
     if not picks:
         telegram("📭 Momentum: مفيش ولا سهم في القائمة طالع آخر ٦ شهور، فالحساب فضل كاش الشهر ده.")
 
+# ---------------- momentum: keep every protective stop alive ----------------
+DEAD = {"filled", "canceled", "expired", "replaced", "rejected"}
+_warned = set()  # one Telegram message per problem per session, not one every time
+
+
+def _val(x):
+    return str(getattr(x, "value", x)).lower()
+
+
+def _symbol_orders(tc, sym):
+    from alpaca.trading.enums import QueryOrderStatus
+    from alpaca.trading.requests import GetOrdersRequest
+    # ALL, not OPEN: a stop that waits for its buy to settle ("held") must count as alive too
+    return tc.get_orders(GetOrdersRequest(status=QueryOrderStatus.ALL, symbols=[sym], nested=False, limit=500))
+
+
+def _live_sells(orders):
+    return [o for o in orders if _val(o.side) == "sell" and _val(o.status) not in DEAD]
+
+
+def _position(tc, sym):
+    return next((x for x in tc.get_all_positions() if x.symbol == sym and int(float(x.qty)) >= 1), None)
+
+
+def _tell(key, text):
+    """key None = always send; otherwise once per session."""
+    if key is not None and key in _warned:
+        return
+    _warned.add(key)
+    try:
+        telegram(text)
+    except Exception as e:  # noqa: BLE001
+        print(f"[stop alert failed] {e}")
+
+
+def _stop_state(tc, sym, now, renew_days):
+    """(state, position, orders, live sells). States: ok, skip, missing, wrong_qty, expiring."""
+    pos, orders = _position(tc, sym), _symbol_orders(tc, sym)
+    live = _live_sells(orders)
+    if pos is None:
+        return "skip", pos, orders, live
+    if any(_val(o.side) == "buy" and (_val(o.status) not in DEAD or
+           (o.filled_at and now - o.filled_at < dt.timedelta(minutes=30))) for o in orders):
+        return "skip", pos, orders, live  # just bought: its own stop is still being switched on
+    if any(_val(o.type) != "stop" for o in live):
+        return "skip", pos, orders, live  # being sold right now (monthly change)
+    if not live:
+        return "missing", pos, orders, live
+    if len(live) > 1 or sum(int(float(o.qty)) - int(float(o.filled_qty or 0)) for o in live) != int(float(pos.qty)):
+        return "wrong_qty", pos, orders, live
+    if live[0].expires_at and live[0].expires_at - now <= dt.timedelta(days=renew_days):
+        return "expiring", pos, orders, live
+    return "ok", pos, orders, live
+
+
+def _place_stop(tc, sym, qty, price):
+    """Place one GTC sell stop and confirm the broker holds it. Returns the live order, or None."""
+    import time as _t
+    from alpaca.trading.enums import OrderSide, TimeInForce
+    from alpaca.trading.requests import StopOrderRequest
+    for attempt in range(3):
+        try:
+            tc.submit_order(StopOrderRequest(symbol=sym, qty=qty, side=OrderSide.SELL,
+                                             time_in_force=TimeInForce.GTC, stop_price=price))
+        except Exception as e:  # noqa: BLE001 — it may still have gone through: look before trying again
+            print(f"[stop {sym} try {attempt + 1}] {e}")
+        _t.sleep(5)
+        live = _live_sells(_symbol_orders(tc, sym))  # if this read fails we stop here: never risk a second order
+        if live:
+            return live[0]
+    return None
+
+
+def _fix_stop(tc, sym, p, now):
+    """Returns True when the symbol still needs another try soon."""
+    import time as _t
+    days = p.get("renew_stop_days_before", 10)
+    state, pos, orders, live = _stop_state(tc, sym, now, days)
+    if state in ("missing", "wrong_qty"):  # orders and positions are two reads: look twice before acting
+        _t.sleep(5)
+        state, pos, orders, live = _stop_state(tc, sym, now, days)
+    if state in ("ok", "skip"):
+        return False
+
+    last, rule = float(pos.current_price), round(float(pos.avg_entry_price) * (1 - p["stop_loss_pct"]), 2)
+    bought = max((o.filled_at for o in orders if _val(o.side) == "buy" and o.filled_at), default=None)
+    past = sorted((o for o in orders if _val(o.side) == "sell" and _val(o.type) == "stop" and o.stop_price
+                   and (bought is None or o.created_at >= bought - dt.timedelta(hours=1))),
+                  key=lambda o: o.created_at, reverse=True)
+    old = float(past[0].stop_price) if past else rule
+    price = old if abs(old / rule - 1) <= 0.10 else rule  # after a stock split the old price would be far off
+    if state == "missing" and last <= price:
+        _tell((sym, "below"), f"❌ [momentum] {sym}: مفيش وقف شغال، والسعر {last:.2f}$ تحت سعر الوقف {price:.2f}$.\n"
+                              "البوت مابعش حاجة لوحده. محتاج قرارك.")
+        return False
+
+    for o in live:
+        tc.cancel_order_by_id(o.id)
+    waited = 0
+    while live and _live_sells(_symbol_orders(tc, sym)):
+        if waited >= 30:
+            _tell((sym, "cancel"), f"⚠️ [momentum] {sym}: الوقف القديم لسه ماتلغاش، فالبوت ماحطش واحد جديد علشان "
+                                   "مايبقوش اتنين. هيحاول تاني بعد ٥ دقايق.")
+            return True
+        _t.sleep(3)
+        waited += 3
+    pos = _position(tc, sym)
+    if pos is None:
+        return False  # the old stop sold the shares while it was being cancelled
+    qty = int(float(pos.qty))
+    new = _place_stop(tc, sym, qty, price)
+    log_row("stops", {"time": now.isoformat(), "symbol": sym, "why": state, "qty": qty, "stop": price, "ok": bool(new)})
+    if new is None:
+        _tell((sym, "naked"), f"❌ [momentum] {sym}: {qty} سهم من غير وقف حماية دلوقتي! الأمر الجديد عند {price:.2f}$ "
+                              "ماتقبلش. البوت هيحاول تاني كل ٥ دقايق لحد الإغلاق.")
+        return True
+    _warned.difference_update({(sym, "naked"), (sym, "cancel"), (sym, "error")})
+    until = f"، وصالح لحد {new.expires_at:%d/%m/%Y}" if new.expires_at else ""
+    title = {"missing": "مكانش عليه وقف شغال، فالبوت حط واحد", "expiring": "الوقف القديم كان قرب ينتهي، فاتجدد",
+             "wrong_qty": "الوقف مكانش مغطي العدد صح، فاتظبط"}[state]
+    _tell(None, f"🛡️ [momentum] {sym}: {title}\n{qty} سهم، وقف {price:.2f}$ (السعر دلوقتي {last:.2f}$){until}")
+    return False
+
+
+def renew_stops(cfg, _symbols=None):
+    """Every open Momentum position keeps exactly one live stop. Alpaca cancels GTC orders 90 days after
+    creation and cannot replace the stop of an OTO order, so: cancel -> wait until it is really cancelled
+    -> place the same price again. A new stop is never sent while an old sell order is alive, and nothing is
+    ever sold here. Returns True when a stock still needs another try soon."""
+    tc = trading_client("swing")
+    if not tc.get_clock().is_open:
+        return False
+    again = False
+    for sym in [x.symbol for x in tc.get_all_positions()]:
+        try:
+            again |= _fix_stop(tc, sym, cfg["strategies"]["momentum"], now_utc())
+        except Exception as e:  # noqa: BLE001 — one stock's problem must not leave the others unchecked
+            print(f"[renew_stops {sym}] {e}")
+            _tell((sym, "error"), f"⚠️ [momentum] {sym}: مشكلة في مراجعة وقف الحماية: {e}\nالبوت هيراجعه تاني بعد ٥ دقايق.")
+            again = True
+    return again
+
+
 # ================= INTRADAY =================
 def orb_signal(day_bars: pd.DataFrame, session_open, p):
     """Opening-range breakout on 5-min bars. Returns (entry, stop, target) or None."""
