@@ -13,11 +13,14 @@ def now_utc():
     return dt.datetime.now(dt.timezone.utc)
 
 
-def get_bars(dc, symbols, timeframe, start):
-    from alpaca.data.enums import DataFeed
+def get_bars(dc, symbols, timeframe, start, split_adjusted=False):
+    """Raw prices by default. split_adjusted=True rewrites the bars before a stock split to today's
+    share count, so a 10:1 split does not look like a 90% crash (the latest price is the same either way)."""
+    from alpaca.data.enums import Adjustment, DataFeed
     from alpaca.data.requests import StockBarsRequest
+    extra = {"adjustment": Adjustment.SPLIT} if split_adjusted else {}
     req = StockBarsRequest(symbol_or_symbols=symbols, timeframe=timeframe,
-                           start=start, feed=DataFeed.IEX)
+                           start=start, feed=DataFeed.IEX, **extra)
     df = dc.get_stock_bars(req).df
     return {s: df.xs(s, level=0) for s in df.index.get_level_values(0).unique()}
 
@@ -165,7 +168,8 @@ def run_momentum(cfg, symbols):
     if traded:
         return  # already rebalanced today
 
-    bars = get_bars(dc, symbols, TimeFrame.Day, now_utc() - dt.timedelta(days=220))
+    # split-adjusted: the ranking compares today's price with the price 6 months ago
+    bars = get_bars(dc, symbols, TimeFrame.Day, now_utc() - dt.timedelta(days=220), split_adjusted=True)
     closes = pd.DataFrame({s: df["close"] for s, df in bars.items()}).sort_index()
     picks, rets = momentum_picks(closes, p["top"], p["lookback_days"])
     for sym in [s for s in positions if s not in picks]:
