@@ -15,7 +15,7 @@ def now_utc():
 
 def get_bars(dc, symbols, timeframe, start, split_adjusted=False):
     """Raw prices by default. split_adjusted=True rewrites the bars before a stock split to today's
-    share count, so a 10:1 split does not look like a 90% crash (the latest price is the same either way)."""
+    share count, so a 10:1 split does not look like a 90% crash. Use it to compare dates, not to size orders."""
     from alpaca.data.enums import Adjustment, DataFeed
     from alpaca.data.requests import StockBarsRequest
     extra = {"adjustment": Adjustment.SPLIT} if split_adjusted else {}
@@ -168,7 +168,9 @@ def run_momentum(cfg, symbols):
     if traded:
         return  # already rebalanced today
 
-    # split-adjusted: the ranking compares today's price with the price 6 months ago
+    # ranking compares today with 6 months ago, so it needs split-adjusted prices;
+    # order size and stop use the raw price, which is what the stock really trades at
+    raw = get_bars(dc, symbols, TimeFrame.Day, now_utc() - dt.timedelta(days=15))
     bars = get_bars(dc, symbols, TimeFrame.Day, now_utc() - dt.timedelta(days=220), split_adjusted=True)
     closes = pd.DataFrame({s: df["close"] for s, df in bars.items()}).sort_index()
     picks, rets = momentum_picks(closes, p["top"], p["lookback_days"])
@@ -181,7 +183,7 @@ def run_momentum(cfg, symbols):
     for rank, sym in enumerate(picks, 1):
         if sym in positions:
             continue
-        price = float(closes[sym].dropna().iloc[-1])
+        price = float(raw[sym]["close"].iloc[-1])
         qty = int(min(equity * p["position_pct"], cash) // price)
         if qty < 1:
             continue

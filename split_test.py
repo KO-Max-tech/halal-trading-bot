@@ -71,17 +71,19 @@ def main():
                             "last_price_same": bool((lo - ln).abs().max() < 0.005),
                             "ret_before": {s: round(v * 100, 1) for s, v in ro.items()},
                             "ret_after": {s: round(v * 100, 1) for s, v in rn.items()}})
-    # the real run_momentum on 1 Aug 2024 (two weeks after AVGO's 10:1 split), with a fake broker
-    t = days[1]
-    dc, tc = AsOf(real, t.replace(hour=23)), FakeTrading(t)
-    bot.now_utc, bot.data_client, bot.trading_client = (lambda: t), (lambda _s: dc), (lambda _s: tc)
+    # the real run_momentum with a fake broker, two weeks before and after AVGO's 10:1 split, and today
+    out["replays"] = {}
     bot.log_row = bot.alert = bot.telegram = lambda *a, **k: None
-    bot.run_momentum({**cfg, "strategies": {**cfg["strategies"], "momentum": {**p, "start_date": "2024-01-01"}}}, syms)
-    raw = closes(AsOf(real, t.replace(hour=23)), syms, t - dt.timedelta(days=10), False).iloc[-1]
-    out["replay_orders"] = [{**o, "real_price": round(float(raw[o["symbol"]]), 2),
-                             "stop_vs_price": round((o["stop"] / float(raw[o["symbol"]]) - 1) * 100, 2),
-                             "value": round(o["qty"] * float(raw[o["symbol"]]))} for o in tc.orders]
-    out["momentum_request"] = dc.seen[0]
+    for t in (days[0], days[1], now):
+        end = t if t == now else t.replace(hour=23)
+        dc, tc = AsOf(real, end), FakeTrading(t)
+        bot.now_utc, bot.data_client, bot.trading_client = (lambda t=t: t), (lambda _s, dc=dc: dc), (lambda _s, tc=tc: tc)
+        bot.run_momentum({**cfg, "strategies": {**cfg["strategies"], "momentum": {**p, "start_date": "2024-01-01"}}}, syms)
+        raw = closes(AsOf(real, end), syms, t - dt.timedelta(days=10), False).iloc[-1]
+        out["replays"][str(t.date())] = [
+            {**o, "real_price": round(float(raw[o["symbol"]]), 2), "value": round(o["qty"] * float(raw[o["symbol"]])),
+             "stop_vs_price": round((o["stop"] / float(raw[o["symbol"]]) - 1) * 100, 2)} for o in tc.orders]
+        out["momentum_requests"] = dc.seen
     # what Swing and Intraday send: must carry no adjustment
     from alpaca.data.timeframe import TimeFrame, TimeFrameUnit
     d2 = AsOf(real, now)
