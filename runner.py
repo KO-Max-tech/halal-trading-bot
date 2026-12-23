@@ -1,6 +1,6 @@
 """Session runner: one GitHub job stays alive through the US session and runs the
 strategies itself, so late/dropped GitHub cron triggers no longer cost a trading day.
-Intraday every 5 min, swing every 60 min. Stops at market close or before GitHub's 6h job cap."""
+Intraday every 5 min (while enabled), swing/momentum every 60 min. Stops at market close or before GitHub's 6h job cap."""
 import os
 import time
 
@@ -111,8 +111,11 @@ def main():
                     notify("🔁 الجلسة قرّبت من حد الـ ٦ ساعات بتاع GitHub، فشغّلت نسخة جديدة تكمّل لحد الإغلاق.")
                     return print("runtime cap reached — next run chained, it continues the session")
                 # couldn't chain: keep the intraday rule (never hold overnight) before leaving
-                clock_client.close_all_positions(cancel_orders=True)
-                notify("⚠️ الجلسة وقفت قبل الإغلاق ومقدرتش تكمّل — قفلت صفقات Intraday احتياطي.")
+                if cfg["strategies"]["intraday"]["enabled"]:
+                    clock_client.close_all_positions(cancel_orders=True)
+                    notify("⚠️ الجلسة وقفت قبل الإغلاق ومقدرتش تكمّل — قفلت صفقات Intraday احتياطي.")
+                else:
+                    notify("⚠️ الجلسة وقفت قبل الإغلاق ومقدرتش تكمّل. أسهم Momentum ووقف الحماية بتاعها زي ما هما.")
             break
         if not clock_client.get_clock().is_open:
             print("market closed — session done")

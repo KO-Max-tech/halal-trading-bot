@@ -119,7 +119,7 @@ footer { font-size: .8rem; color: var(--muted); }
 
   <section>
     <h2>الحساب كسب ولا خسر كام كل يوم</h2>
-    <p class="muted" style="margin:0">اليوم هنا = يوم التداول في أمريكا (بيبدأ ٦:٣٠ م وبيخلص ١ ص بتوقيت دبي). الحسابين مع بعض (Swing + Intraday). الخط المتقطع هو هدفنا: ١٠٠$ في اليوم.</p>
+    <p class="muted" style="margin:0">اليوم هنا = يوم التداول في أمريكا (بيبدأ ٦:٣٠ م وبيخلص ١ ص بتوقيت دبي). الحسابين مع بعض (حساب Momentum + حساب Intraday المتوقف). الخط المتقطع هو هدفنا: ١٠٠$ في اليوم.</p>
     <div class="chart" id="chart"></div>
   </section>
 
@@ -145,7 +145,7 @@ footer { font-size: .8rem; color: var(--muted); }
       </article>
       <article>
         <h3>GitHub Actions <span class="muted" style="font-weight:400">(السيرفر)</span></h3>
-        <p style="margin:0">سيرفر مجاني بيشغّل كود البوت كل يوم من فتح السوق الأمريكي لقفله (٦:٣٠ م لحد ١ ص بتوقيت دبي). البوت بيبص على الأسهم كل ٥ دقايق في Intraday، وكل ساعة في Swing.</p>
+        <p style="margin:0">سيرفر مجاني بيشغّل كود البوت كل يوم من فتح السوق الأمريكي لقفله (٦:٣٠ م لحد ١ ص بتوقيت دبي). البوت بيراجع Momentum كل ساعة، والشرا والبيع الشهري أول يوم تداول في الشهر.</p>
         <p style="margin:0" class="muted">بعد القفل: ريبورت على تليجرام (بوت "100$ Project")، والصفحة دي بتتحدث الصبح.</p>
       </article>
     </div>
@@ -177,7 +177,8 @@ footer { font-size: .8rem; color: var(--muted); }
         </ul>
       </article>
       <article>
-        <h3>Intraday ORB <span class="muted" style="font-weight:400">(بيشتري ويبيع في نفس اليوم)</span></h3>
+        <h3>Intraday ORB <span class="muted" style="font-weight:400">(متوقفة من ٢٣ ديسمبر ٢٠٢٦)</span></h3>
+        <p style="margin:0"><b>وقفناها</b> لأنها بتشتري وتبيع في نفس اليوم قبل تسوية ملكية السهم، وده مختلف فيه بين العلماء. رصيدها وصفقاتها القديمة لسه في الحساب. كانت شغالة كده:</p>
         <p style="margin:0">أول <span id="c-or"></span> دقيقة بعد الفتح بيحددوا "النطاق": أعلى وأقل سعر. لو السعر <b>كسر أعلى نقطة</b> بفوليوم أعلى من المتوسط، يبقى فيه قوة شرا فبيشتري.</p>
         <ul>
           <li>الوقف = أقل نقطة في النطاق. الهدف = ضعف المسافة دي فوق سعر الشرا.</li>
@@ -330,7 +331,8 @@ const DATA = /*DATA*/null;
     let peak = D.starting_equity * accounts, mdd = 0;
     dates.forEach((d) => { if (eqByDate[d].n === accounts) { peak = Math.max(peak, eqByDate[d].eq); mdd = Math.min(mdd, (eqByDate[d].eq / peak - 1) * 100); } });
     const nTrades = trades.length;
-    const projected = done.length ? Math.round((nTrades / done.length) * trading.length) : 0;
+    // Intraday stopped on 23 Dec 2026, so only Momentum closes trades from here: about 1 per monthly rebalance in the 2-year backtest
+    const projected = nTrades + ["2027-01-04", "2027-02-01"].filter((d) => d > lastData).length;
     const cut = new Date(new Date(lastData + "T12:00:00Z").getTime() - 28 * 864e5).toISOString().slice(0, 10);
     const recentMiss = missed.filter((d) => d >= cut).length;
     const recentOvernight = trades.filter((t) => overnight(t) && dayKey(t.exit_time) >= cut).length;
@@ -339,7 +341,7 @@ const DATA = /*DATA*/null;
     const timePct = Math.min(done.length / trading.length, 1);
     const C = [
       ["٣ شهور تجربة لحد ١٨ فبراير", timePct >= 1, timePct >= 1 ? "✅" : "⏳", `${done.length} من ${trading.length} يوم تداول · فاضل ${trading.length - done.length}`, timePct],
-      ["٤٠ صفقة مقفولة على الأقل", nTrades >= 40, nTrades >= 40 ? "✅" : projected >= 40 ? "⏳" : "⚠️", `${nTrades} من ٤٠ · بالمعدل ده هنوصل ${projected} يوم ١٨ فبراير`, Math.min(nTrades / 40, 1)],
+      ["٤٠ صفقة مقفولة على الأقل", nTrades >= 40, nTrades >= 40 ? "✅" : projected >= 40 ? "⏳" : "⚠️", `${nTrades} من ٤٠ · المتوقع حوالي ${projected} يوم ١٨ فبراير بعد وقف Intraday`, Math.min(nTrades / 40, 1)],
       [`أحسن من ${D.benchmark}`, totalPct > bench, totalPct > bench ? "✅" : "❌", `إحنا ${fmtPct(totalPct)} · ${D.benchmark} ${fmtPct(bench)}`, null],
       ["أقصى نزول للحساب أقل من ٥٪", mdd > -5, mdd > -5 ? "✅" : "❌", `أكبر نزول لحد دلوقتي ${fmtPct(mdd)}`, Math.min(-mdd / 5, 1)],
       ["٤ أسابيع (٢٠ يوم تداول) من غير أعطال", cleanDays >= 20 && !recentMiss && !recentOvernight, cleanDays >= 20 && !recentMiss && !recentOvernight ? "✅" : "⏳", `${Math.min(cleanDays, 20)} من ٢٠ يوم نضيف ورا بعض`, Math.min(cleanDays / 20, 1)],

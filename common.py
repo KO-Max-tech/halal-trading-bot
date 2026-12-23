@@ -47,16 +47,21 @@ def load_whitelist(cfg, today=None):
 
 
 def accounts(cfg):
-    """(paper account, strategy label) pairs that are live. Momentum runs on the swing account."""
+    """(paper account, strategy label) pairs the reports cover. Momentum runs on the swing account.
+    Intraday stays listed after it was stopped: its balance and closed trades are part of the trial's
+    $200,000 start, so dropping it would shift every total. What trades is decided by `enabled` only."""
     st = cfg["strategies"]
     out = []
     if st.get("momentum", {}).get("enabled"):
         out.append(("swing", "momentum"))
     elif st["swing"]["enabled"]:
         out.append(("swing", "swing"))
-    if st["intraday"]["enabled"]:
-        out.append(("intraday", "intraday"))
+    out.append(("intraday", "intraday"))
     return out
+
+
+def stopped(cfg, strategy):
+    return not cfg["strategies"].get(strategy, {}).get("enabled", False)
 
 
 def keys(strategy):

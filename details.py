@@ -54,7 +54,7 @@ def _news(symbols, since):
     return out
 
 
-def strategy_section(name, tc, day_start):
+def strategy_section(name, tc, day_start, is_stopped=False):
     from alpaca.trading.enums import QueryOrderStatus
     from alpaca.trading.requests import GetOrdersRequest
     orders = tc.get_orders(GetOrdersRequest(status=QueryOrderStatus.CLOSED, nested=True, limit=500,
@@ -96,7 +96,9 @@ def strategy_section(name, tc, day_start):
         else:
             pnl_txt = f"خرج ${px:.2f}"
         lines.append(f"{'✅' if entry and px >= entry else '❌'} باع {o.symbol}: {pnl_txt}\n   السبب: {why}")
-    if not buys_today and not sells_today:
+    if not buys_today and not sells_today and is_stopped:
+        lines.append("الاستراتيجية دي متوقفة، فمفيش صفقات جديدة. الرصيد والصفقات القديمة محفوظين.")
+    elif not buys_today and not sells_today:
         lines.append("مفيش صفقات النهارده — الشروط ماتحققتش في ولا سهم (ده طبيعي، البوت بيستنى فرصة واضحة).")
     if sells_today:
         lines.append(f"الحصيلة: {wins} كسبانة / {losses} خسرانة — صافي {realized:+,.0f}$")
@@ -118,9 +120,9 @@ def detailed_report(today_ny):
     cfg = load_config()
     day_start = dt.datetime.combine(today_ny, dt.time(0, 0), ZoneInfo("America/New_York")).astimezone(dt.timezone.utc)
     lines, touched = [f"📒 تفاصيل صفقات {today_ny}"], set()
-    from common import accounts
+    from common import accounts, stopped
     for acct, label in accounts(cfg):
-        sec, t = strategy_section(label, trading_client(acct), day_start)
+        sec, t = strategy_section(label, trading_client(acct), day_start, stopped(cfg, label))
         lines += sec
         touched |= t
     news = _news(touched, day_start - dt.timedelta(hours=12))
