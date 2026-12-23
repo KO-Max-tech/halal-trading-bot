@@ -1,0 +1,338 @@
+{
+ "when": [
+  {
+   "date": "2024-07-01",
+   "before": [
+    "LLY",
+    "AVGO",
+    "XOM",
+    "AAPL",
+    "PG"
+   ],
+   "after": [
+    "NVDA",
+    "LLY",
+    "AVGO",
+    "XOM",
+    "AAPL"
+   ],
+   "same": false,
+   "last_price_same": false,
+   "ret_before": {
+    "LLY": 57.2,
+    "AVGO": 46.1,
+    "XOM": 14.7,
+    "AAPL": 11.9,
+    "PG": 11.6,
+    "AMD": 6.0
+   },
+   "ret_after": {
+    "NVDA": 150.6,
+    "LLY": 57.2,
+    "AVGO": 46.1,
+    "XOM": 14.7,
+    "AAPL": 11.9,
+    "PG": 11.6,
+    "AMD": 6.0
+   }
+  },
+  {
+   "date": "2024-08-01",
+   "before": [
+    "LLY",
+    "AAPL",
+    "TSLA",
+    "XOM",
+    "PG"
+   ],
+   "after": [
+    "NVDA",
+    "LLY",
+    "AVGO",
+    "AAPL",
+    "TSLA"
+   ],
+   "same": false,
+   "last_price_same": true,
+   "ret_before": {
+    "LLY": 28.7,
+    "AAPL": 18.5,
+    "TSLA": 15.9,
+    "XOM": 13.7,
+    "PG": 5.4,
+    "HD": 1.6,
+    "JNJ": 1.1
+   },
+   "ret_after": {
+    "NVDA": 77.8,
+    "LLY": 28.7,
+    "AVGO": 24.7,
+    "AAPL": 18.5,
+    "TSLA": 15.9,
+    "XOM": 13.7,
+    "PG": 5.4,
+    "HD": 1.6,
+    "JNJ": 1.1
+   }
+  },
+  {
+   "date": "2024-10-01",
+   "before": [
+    "TSLA",
+    "AAPL",
+    "LLY",
+    "HD",
+    "PG"
+   ],
+   "after": [
+    "TSLA",
+    "AAPL",
+    "NVDA",
+    "AVGO",
+    "LLY"
+   ],
+   "same": false,
+   "last_price_same": true,
+   "ret_before": {
+    "TSLA": 54.8,
+    "AAPL": 33.9,
+    "LLY": 15.7,
+    "HD": 12.8,
+    "PG": 7.7,
+    "CSCO": 6.8,
+    "JNJ": 2.7,
+    "ADBE": 0.7,
+    "XOM": 0.5
+   },
+   "ret_after": {
+    "TSLA": 54.8,
+    "AAPL": 33.9,
+    "NVDA": 30.7,
+    "AVGO": 25.0,
+    "LLY": 15.7,
+    "HD": 12.8,
+    "PG": 7.7,
+    "CSCO": 6.8,
+    "JNJ": 2.7,
+    "ADBE": 0.7,
+    "XOM": 0.5
+   }
+  },
+  {
+   "date": "2025-01-02",
+   "before": [
+    "TSLA",
+    "CRM",
+    "CSCO",
+    "HD",
+    "AAPL"
+   ],
+   "after": [
+    "TSLA",
+    "AVGO",
+    "CRM",
+    "CSCO",
+    "HD"
+   ],
+   "same": false,
+   "last_price_same": true,
+   "ret_before": {
+    "TSLA": 53.9,
+    "CRM": 26.9,
+    "CSCO": 25.5,
+    "HD": 16.4,
+    "AAPL": 10.1,
+    "NVDA": 7.9,
+    "PG": 1.4
+   },
+   "ret_after": {
+    "TSLA": 53.9,
+    "AVGO": 34.3,
+    "CRM": 26.9,
+    "CSCO": 25.5,
+    "HD": 16.4,
+    "AAPL": 10.1,
+    "NVDA": 7.9,
+    "PG": 1.4
+   }
+  },
+  {
+   "date": "2025-06-02",
+   "before": [
+    "AVGO",
+    "CSCO",
+    "TSLA",
+    "JNJ",
+    "NVDA"
+   ],
+   "after": [
+    "AVGO",
+    "CSCO",
+    "TSLA",
+    "JNJ",
+    "NVDA"
+   ],
+   "same": true,
+   "last_price_same": true,
+   "ret_before": {
+    "AVGO": 50.9,
+    "CSCO": 7.2,
+    "TSLA": 1.3,
+    "JNJ": 0.6,
+    "NVDA": 0.4
+   },
+   "ret_after": {
+    "AVGO": 50.9,
+    "CSCO": 7.2,
+    "TSLA": 1.3,
+    "JNJ": 0.6,
+    "NVDA": 0.4
+   }
+  },
+  {
+   "date": "2026-12-02",
+   "before": [
+    "LLY",
+    "PG",
+    "JNJ",
+    "HD",
+    "AAPL"
+   ],
+   "after": [
+    "LLY",
+    "PG",
+    "JNJ",
+    "HD",
+    "AAPL"
+   ],
+   "same": true,
+   "last_price_same": true,
+   "ret_before": {
+    "LLY": 30.5,
+    "PG": 24.2,
+    "JNJ": 19.7,
+    "HD": 13.8,
+    "AAPL": 13.2,
+    "XOM": 6.8,
+    "CRM": 0.8,
+    "TSLA": 0.2
+   },
+   "ret_after": {
+    "LLY": 30.5,
+    "PG": 24.2,
+    "JNJ": 19.7,
+    "HD": 13.8,
+    "AAPL": 13.2,
+    "XOM": 6.8,
+    "CRM": 0.8,
+    "TSLA": 0.2
+   }
+  },
+  {
+   "date": "2026-12-23",
+   "before": [
+    "LLY",
+    "AAPL",
+    "XOM",
+    "PG",
+    "CSCO"
+   ],
+   "after": [
+    "LLY",
+    "AAPL",
+    "XOM",
+    "PG",
+    "CSCO"
+   ],
+   "same": true,
+   "last_price_same": true,
+   "ret_before": {
+    "LLY": 18.3,
+    "AAPL": 16.5,
+    "XOM": 15.9,
+    "PG": 14.5,
+    "CSCO": 9.1,
+    "JNJ": 5.5,
+    "ADBE": 4.8,
+    "TSLA": 4.5,
+    "AVGO": 1.8,
+    "CRM": 1.3
+   },
+   "ret_after": {
+    "LLY": 18.3,
+    "AAPL": 16.5,
+    "XOM": 15.9,
+    "PG": 14.5,
+    "CSCO": 9.1,
+    "JNJ": 5.5,
+    "ADBE": 4.8,
+    "TSLA": 4.5,
+    "AVGO": 1.8,
+    "CRM": 1.3
+   }
+  }
+ ],
+ "replay_orders": [
+  {
+   "symbol": "NVDA",
+   "qty": 182.0,
+   "stop": 82.03,
+   "real_price": 109.37,
+   "stop_vs_price": -25.0,
+   "value": 19905
+  },
+  {
+   "symbol": "LLY",
+   "qty": 24.0,
+   "stop": 623.03,
+   "real_price": 830.71,
+   "stop_vs_price": -25.0,
+   "value": 19937
+  },
+  {
+   "symbol": "AVGO",
+   "qty": 135.0,
+   "stop": 110.32,
+   "real_price": 147.1,
+   "stop_vs_price": -25.0,
+   "value": 19858
+  },
+  {
+   "symbol": "AAPL",
+   "qty": 91.0,
+   "stop": 163.88,
+   "real_price": 218.51,
+   "stop_vs_price": -25.0,
+   "value": 19884
+  },
+  {
+   "symbol": "TSLA",
+   "qty": 92.0,
+   "stop": 162.7,
+   "real_price": 216.94,
+   "stop_vs_price": -25.0,
+   "value": 19958
+  }
+ ],
+ "momentum_request": {
+  "start": "2023-12-25T14:35:00+00:00",
+  "timeframe": "1Day",
+  "adjustment": "Adjustment.SPLIT",
+  "feed": "DataFeed.IEX",
+  "symbols": "AAPL,NVDA,AVGO,AMD,ADBE,CRM,CSCO,TSLA,LLY,JNJ,PG,HD,XOM"
+ },
+ "swing_intraday_requests": [
+  {
+   "start": "2026-11-23T04:28:42.651427+00:00",
+   "timeframe": "1Day",
+   "feed": "DataFeed.IEX",
+   "symbols": "AAPL,NVDA,AVGO,AMD,ADBE,CRM,CSCO,TSLA,LLY,JNJ,PG,HD,XOM"
+  },
+  {
+   "start": "2026-12-21T20:28:42.651427+00:00",
+   "timeframe": "5Min",
+   "feed": "DataFeed.IEX",
+   "symbols": "AAPL,NVDA,AVGO,AMD,ADBE,CRM,CSCO,TSLA,LLY,JNJ,PG,HD,XOM"
+  }
+ ]
+}
