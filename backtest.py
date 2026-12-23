@@ -291,5 +291,6 @@ def main():
     print("backtest.json written")
 
 
-if __name__ == "__main__":
-    main()
+if __name__ == "__main__":  # test branch only: run the stop comparison instead of the full backtest
+    import stop_test
+    stop_test.main()
