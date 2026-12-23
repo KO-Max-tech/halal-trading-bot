@@ -37,22 +37,67 @@ def bracket_buy(tc, symbol, qty, tp, sl, tif):
 
 
 def close(tc, symbol, reason, strategy):
-    """Cancel only this symbol's open bracket legs, then sell it."""
-    from alpaca.trading.enums import QueryOrderStatus
-    from alpaca.trading.requests import GetOrdersRequest
-    for o in tc.get_orders(GetOrdersRequest(status=QueryOrderStatus.OPEN, symbols=[symbol], nested=True)):
-        tc.cancel_order_by_id(o.id)
-    tc.close_position(symbol)
-    log_row(f"trades_{strategy}", {"time": now_utc().isoformat(), "symbol": symbol,
-                                   "action": "SELL", "reason": reason})
-    alert(strategy, symbol, "SELL", reason)
+    """Sell the whole position safely: cancel its orders -> wait until the broker confirms and frees the
+    shares -> sell -> wait for the fill. Alpaca refuses a sale while a live stop still reserves the shares.
+    Returns True once the position is gone; False = not finished, call again later (safe to repeat)."""
+    import time as _t
+
+    def state():
+        pos, orders = _position(tc, symbol), _symbol_orders(tc, symbol)
+        alive = [o for o in orders if _val(o.status) not in DEAD]
+        selling = any(_val(o.side) == "sell" and _val(o.type) == "market" for o in alive)
+        return pos, alive, selling
+
+    def note(why):
+        log_row(f"trades_{strategy}", {"time": now_utc().isoformat(), "symbol": symbol, "action": "SELL", "reason": why})
+        alert(strategy, symbol, "SELL", why)
+
+    pos, alive, selling = state()
+    if not selling:
+        if pos is None:
+            return True
+        for o in alive:
+            try:
+                tc.cancel_order_by_id(o.id)
+            except Exception as e:  # noqa: BLE001 — already filled or cancelled: the check below decides
+                print(f"[close {symbol} cancel] {e}")
+        for _ in range(10):
+            pos, alive, selling = state()
+            if pos is None:
+                note("stop_filled")  # the protective stop sold it while it was being cancelled
+                return True
+            free = getattr(pos, "qty_available", None)
+            if not alive and (free is None or float(free) >= float(pos.qty)):
+                break
+            _t.sleep(3)
+        else:
+            print(f"[close {symbol}] the old stop is not confirmed cancelled, not selling yet")
+            return False
+        for attempt in range(3):
+            try:
+                tc.close_position(symbol)
+            except Exception as e:  # noqa: BLE001 — it may still have gone through: look before trying again
+                print(f"[close {symbol} try {attempt + 1}] {e}")
+            _t.sleep(3)
+            pos, alive, selling = state()  # if this read fails we stop here: never risk a second sale
+            if pos is None or selling:
+                break
+        else:
+            return False
+        note(reason)
+    for _ in range(10):  # the buys that follow need the cash of this sale
+        if _position(tc, symbol) is None:
+            return True
+        _t.sleep(3)
+    return False
 
 
 def alert(strategy, symbol, action, reason):
     """Telegram ping for every trade so Khaled sees it live. Never breaks trading."""
     icon = "🟢 شراء" if action == "BUY" else "🔴 بيع"
     reason = {"rebalance": "خرج من أقوى ٥ أسهم أول الشهر", "below_sma20": "نزل تحت متوسط ٢٠ يوم",
-              "max_hold": "عدّى ١٠ أيام", "end_of_day": "قفل قبل الإغلاق"}.get(reason, reason)
+              "max_hold": "عدّى ١٠ أيام", "end_of_day": "قفل قبل الإغلاق",
+              "stop_filled": "وقف الحماية اتنفذ"}.get(reason, reason)
     try:
         telegram(f"{icon} [{strategy}] {symbol}\n{reason}")
     except Exception as e:  # noqa: BLE001
@@ -107,8 +152,8 @@ def run_swing(cfg, symbols):
             held = (dt.date.today() - entry_date(tc, sym)).days
             reason = swing_exit(bars[sym]["close"], p, held)
             if reason:
-                close(tc, sym, reason, "swing")
-                positions.pop(sym)
+                if close(tc, sym, reason, "swing"):
+                    positions.pop(sym)
 
     # entries, best (lowest RSI) first
     slots = risk["max_open_positions"] - len(positions)
@@ -141,8 +186,11 @@ def momentum_picks(closes: pd.DataFrame, top, lookback):
     return list(ret.index[:top]), ret.to_dict()
 
 
+_change = {}  # today's monthly change while it is unfinished: {"date", "picks", "rets", "tries", "kept"}
+
+
 def run_momentum(cfg, symbols):
-    import time as _t
+    """Monthly change. Returns True when it is unfinished and should be tried again soon."""
     from zoneinfo import ZoneInfo
     from alpaca.data.timeframe import TimeFrame
     from alpaca.trading.enums import OrderClass, OrderSide, QueryOrderStatus, TimeInForce
@@ -158,44 +206,83 @@ def run_momentum(cfg, symbols):
     first_day = bool(month_days) and month_days[0].date == today
     if today.isoformat() < str(p.get("start_date", "1970-01-01")):
         return  # not started yet
+    if _change.get("date") != today:
+        _change.clear()
     positions = {pos.symbol: pos for pos in tc.get_all_positions()}
     started = os.path.exists(os.path.join("logs", "trades_momentum.csv"))
-    if not first_day and (positions or started):
+    if not _change and not first_day and (positions or started):
         return  # hold for the month (no re-buy after a stop); only the very first entry may happen mid-month
     since = dt.datetime.combine(today, dt.time(0), tzinfo=ZoneInfo("America/New_York"))
-    traded = [o for o in tc.get_orders(GetOrdersRequest(status=QueryOrderStatus.ALL, after=since, limit=50))
-              if str(getattr(o.type, "value", o.type)).lower() == "market"]
-    if traded:
+
+    def market_orders():
+        return [o for o in tc.get_orders(GetOrdersRequest(status=QueryOrderStatus.ALL, after=since, limit=50))
+                if _val(o.type) == "market"]
+
+    if not _change and market_orders():
         return  # already rebalanced today
 
     # ranking compares today with 6 months ago, so it needs split-adjusted prices;
     # order size and stop use the raw price, which is what the stock really trades at
     raw = get_bars(dc, symbols, TimeFrame.Day, now_utc() - dt.timedelta(days=15))
-    bars = get_bars(dc, symbols, TimeFrame.Day, now_utc() - dt.timedelta(days=220), split_adjusted=True)
-    closes = pd.DataFrame({s: df["close"] for s, df in bars.items()}).sort_index()
-    picks, rets = momentum_picks(closes, p["top"], p["lookback_days"])
+    if not _change:  # an unfinished change keeps the picks it started with: the ranking moves during the day
+        bars = get_bars(dc, symbols, TimeFrame.Day, now_utc() - dt.timedelta(days=220), split_adjusted=True)
+        closes = pd.DataFrame({s: df["close"] for s, df in bars.items()}).sort_index()
+        picks, rets = momentum_picks(closes, p["top"], p["lookback_days"])
+        _change.update(date=today, picks=picks, rets=rets, tries=0, kept={s for s in positions if s in picks})
+    picks, rets = _change["picks"], _change["rets"]
+    _change["tries"] += 1
+
+    unsold, unbought = [], []
     for sym in [s for s in positions if s not in picks]:
-        close(tc, sym, "rebalance", "momentum")
-    if any(s not in picks for s in positions):
-        _t.sleep(5)  # let the sells settle into cash
+        try:
+            sold = close(tc, sym, "rebalance", "momentum")
+        except Exception as e:  # noqa: BLE001 — one stock's problem must not stop the rest of the change
+            print(f"[momentum sell {sym}] {e}")
+            sold = False
+        if not sold:
+            unsold.append(sym)
+    positions = {pos.symbol: pos for pos in tc.get_all_positions()}
+    bought = {o.symbol for o in market_orders() if _val(o.side) == "buy" and _val(o.status) != "rejected"}
+    done = set(positions) | bought | _change["kept"]  # kept: if its stop fires today it is not bought back
+    slots = p["top"] - len(unsold) - len([s for s in picks if s in done])
     acct = tc.get_account()
     equity, cash = float(acct.equity), float(acct.cash)  # cash only: never touch margin buying power
     for rank, sym in enumerate(picks, 1):
-        if sym in positions:
+        if sym in done:
+            continue
+        if slots < 1:  # its money is still in a stock that has not been sold yet
+            unbought.append(sym)
             continue
         price = float(raw[sym]["close"].iloc[-1])
         qty = int(min(equity * p["position_pct"], cash) // price)
         if qty < 1:
             continue
-        tc.submit_order(MarketOrderRequest(symbol=sym, qty=qty, side=OrderSide.BUY, time_in_force=TimeInForce.GTC,
-                                           order_class=OrderClass.OTO,
-                                           stop_loss=StopLossRequest(stop_price=round(price * (1 - p["stop_loss_pct"]), 2))))
+        try:
+            tc.submit_order(MarketOrderRequest(symbol=sym, qty=qty, side=OrderSide.BUY, time_in_force=TimeInForce.GTC,
+                                               order_class=OrderClass.OTO,
+                                               stop_loss=StopLossRequest(stop_price=round(price * (1 - p["stop_loss_pct"]), 2))))
+        except Exception as e:  # noqa: BLE001
+            print(f"[momentum buy {sym}] {e}")
+            unbought.append(sym)
+            continue
+        slots -= 1
         cash -= qty * price
         reason = f"mom={rets[sym] * 100:.1f}% rank={rank} qty={qty} px={price:.2f}"
         log_row("trades_momentum", {"time": now_utc().isoformat(), "symbol": sym, "action": "BUY", "reason": reason})
         alert("momentum", sym, "BUY", f"{qty} سهم بسعر {price:.2f}$ | رقم {rank} في القوة (طلع {rets[sym] * 100:.0f}% في ٦ شهور) | وقف حماية {price * (1 - p['stop_loss_pct']):.2f}")
+    if unsold or unbought:
+        again = _change["tries"] < 6  # every 5 minutes at first, then with the hourly run
+        _tell(("change", today), "⚠️ [momentum] تغيير أول الشهر لسه ماكملش.\n"
+              + (f"مااتباعش لسه: {', '.join(unsold)}\n" if unsold else "")
+              + (f"مااتشراش لسه: {', '.join(unbought)}\n" if unbought else "")
+              + "البوت هيحاول تاني لوحده لحد الإغلاق.")
+        return again
+    if _change["tries"] > 1:
+        _tell(("change done", today), "✅ [momentum] تغيير أول الشهر كمل.")
+    _change.clear()
     if not picks:
         telegram("📭 Momentum: مفيش ولا سهم في القائمة طالع آخر ٦ شهور، فالحساب فضل كاش الشهر ده.")
+
 
 # ---------------- momentum: keep every protective stop alive ----------------
 DEAD = {"filled", "canceled", "expired", "replaced", "rejected"}

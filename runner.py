@@ -103,7 +103,7 @@ def main():
     else:
         notify(f"🟢 البوت شغال والسوق مفتوح، وهيكمّل لحد الإغلاق الساعة {dubai(clock.next_close)} دبي.")
 
-    last_swing, last_snap, errors, stops_due = 0.0, time.time(), 0, False
+    last_swing, last_snap, errors, stops_due, change_due = 0.0, time.time(), 0, False, False
     while True:
         if time.time() - start >= MAX_RUNTIME:
             if clock_client.get_clock().is_open:
@@ -128,6 +128,10 @@ def main():
                 jobs.append(("momentum", run_momentum))
                 stops_due = True  # after the monthly change, so new buys are seen
             last_swing = time.time()
+        elif change_due:  # the monthly change is unfinished: a sale or a buy is still waiting
+            jobs.append(("momentum", run_momentum))
+            stops_due = True  # a stock whose sale failed must get its stop back
+        change_due = False
         if stops_due:  # hourly, or every loop while a stock is waiting for its stop
             jobs.append(("momentum", renew_stops))
         for name, fn in jobs:
@@ -135,6 +139,8 @@ def main():
                 continue
             try:
                 result = fn(cfg, syms)
+                if fn is run_momentum:
+                    change_due = bool(result)
                 if fn is renew_stops:
                     stops_due = bool(result)
             except Exception as e:  # keep the session alive; alert at most 3 times
