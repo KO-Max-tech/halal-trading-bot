@@ -109,6 +109,11 @@ def build():
             "starting_equity": cfg["starting_equity"], "benchmark": cfg["benchmark"],
             "trades": sorted(trades, key=lambda x: x["exit_time"], reverse=True),
             "open": open_pos, "equity": equity}
+    try:  # extra block only: trades, equity and P/L above are never changed by it
+        import purification
+        data["purification"] = purification.build(data["trades"], open_pos)
+    except Exception as e:  # noqa: BLE001
+        print(f"[purification error] {type(e).__name__}: {e}")
     (LOGS / "journal.json").write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"journal: {len(trades)} closed, {len(open_pos)} open")
     return data

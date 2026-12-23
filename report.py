@@ -44,9 +44,10 @@ def main():
 
 
 def _main():
+    book = {}
     try:  # trade journal for the HTML report; never block the Telegram report
         import journal
-        journal.build()
+        book = journal.build()
     except Exception as e:  # noqa: BLE001
         print(f"[journal error] {e}")
     cfg = load_config()
@@ -82,6 +83,11 @@ def _main():
     except Exception as e:  # the summary already went out; don't fail the run over details
         print(f"[details error] {e}")
         telegram(f"⚠️ التفاصيل ماطلعتش النهارده: {e}")
+    try:
+        from purification import message
+        telegram(message(book["purification"]) if book.get("purification") else "⚠️ حسبة التطهير ماطلعتش النهارده.")
+    except Exception as e:  # noqa: BLE001
+        print(f"[purification message error] {e}")
 
 
 if __name__ == "__main__":

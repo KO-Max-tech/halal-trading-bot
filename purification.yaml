@@ -1,0 +1,23 @@
+# ===== نسب التطهير: كل رقم من التقرير السنوي للشركة، ومعاه المصدر =====
+# interest_m = دخل الفوايد (مليون$)، revenue_m = الإيراد (مليون$)، shares_m = متوسط عدد الأسهم (مليون، basic)
+# المصادر (اتقرت 23 ديسمبر 2026):
+#   interest_m و revenue_m و fy: https://zoya.finance/stocks/<symbol>
+#   shares_m: https://stockanalysis.com/stocks/<symbol>/financials/income-statement/ (نفس السنة المالية)
+# fy_ends = نهايات السنة المالية من بداية التجربة (محسوبة من قاعدة كل شركة، زي "آخر أحد في يناير")
+# interest_m: null معناها إن الرقم مش معلن. بيبان "ناقص" ومش بيتحسب صفر.
+# حدّث الشركة لما تقريرها السنوي الجديد ينزل. ده حساب، مش فتوى.
+checked: "2026-12-23"
+stocks:
+  AAPL: {interest_m: null, revenue_m: 478834, shares_m: 14662, fy: "2026-09-26", fy_ends: ["2027-09-25"], note: "Zoya: مفيش دخل فوايد معلن"}
+  NVDA: {interest_m: 2300, revenue_m: 215938, shares_m: 24359, fy: "2026-01-25", fy_ends: ["2027-01-31"]}
+  AVGO: {interest_m: 347, revenue_m: 63887, shares_m: 4712, fy: "2025-11-02", fy_ends: ["2027-10-31"]}
+  AMD: {interest_m: 215, revenue_m: 34639, shares_m: 1624, fy: "2025-12-27", fy_ends: ["2026-12-26", "2027-12-25"]}
+  ADBE: {interest_m: 264, revenue_m: 23769, shares_m: 426, fy: "2025-11-28", fy_ends: ["2026-11-27", "2027-12-03"]}
+  CRM: {interest_m: 539, revenue_m: 41525, shares_m: 950, fy: "2026-01-31", fy_ends: ["2027-01-31"]}
+  CSCO: {interest_m: 866, revenue_m: 63325, shares_m: 3953, fy: "2026-07-25", fy_ends: ["2027-07-31"]}
+  TSLA: {interest_m: 1680, revenue_m: 94827, shares_m: 3225, fy: "2025-12-31", fy_ends: ["2026-12-31", "2027-12-31"]}
+  LLY: {interest_m: 153.3, revenue_m: 65179, shares_m: 897, fy: "2025-12-31", fy_ends: ["2026-12-31", "2027-12-31"]}
+  JNJ: {interest_m: 1056, revenue_m: 94193, shares_m: 2407, fy: "2025-12-28", fy_ends: ["2027-01-03", "2028-01-02"]}
+  PG: {interest_m: 430, revenue_m: 87032, shares_m: 2334, fy: "2026-06-30", fy_ends: ["2027-06-30"]}
+  HD: {interest_m: 141, revenue_m: 164683, shares_m: 993, fy: "2026-02-01", fy_ends: ["2027-01-31"]}  # stockanalysis كاتب 124، أخدنا الأكبر
+  XOM: {interest_m: null, revenue_m: 323905, shares_m: null, fy: "2025-12-31", fy_ends: ["2026-12-31", "2027-12-31"], note: "Zoya: مفيش دخل فوايد معلن"}

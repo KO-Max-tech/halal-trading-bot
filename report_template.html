@@ -124,6 +124,11 @@ footer { font-size: .8rem; color: var(--muted); }
   </section>
 
   <section>
+    <h2>التطهير: فلوس الشبهات</h2>
+    <div class="road" id="purify"></div>
+  </section>
+
+  <section>
     <h2>الصفقات يوم بيوم</h2>
     <div class="filters" role="group" aria-label="فلتر الاستراتيجية">
       <button type="button" id="f-all" data-f="all" aria-pressed="true">الكل</button>
@@ -396,6 +401,22 @@ const DATA = /*DATA*/null;
     const bars = pts.map((p, i) => { const y0 = y(0), y1 = y(p.v); return `<rect x="${x(i) - bw / 2}" y="${Math.min(y0, y1)}" width="${bw}" height="${Math.max(Math.abs(y1 - y0), 1)}" rx="3" fill="${p.v >= 0 ? "var(--gain)" : "var(--loss)"}"><title>${p.d}: ${fmt$(p.v)}</title></rect><text x="${x(i)}" y="${p.v >= 0 ? y1 - 5 : y1 + 13}" text-anchor="middle" font-size="11" fill="var(--fg)" font-family="IBM Plex Mono, monospace">${fmt$(p.v).replace(".00", "")}</text><text x="${x(i)}" y="${H - 12}" text-anchor="middle" font-size="11" fill="var(--muted)">${new Intl.DateTimeFormat("ar-EG", { timeZone: "UTC", day: "numeric", month: "short" }).format(new Date(p.d + "T12:00:00Z"))}</text>`; }).join("");
     const target = `<line x1="${padL}" x2="${W - padR}" y1="${y(100)}" y2="${y(100)}" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="5 4"/><text x="${W - padR}" y="${y(100) - 5}" text-anchor="end" font-size="11" fill="var(--accent)">الهدف ١٠٠$</text>`;
     $("chart").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="مكسب وخسارة الحساب اليومي" direction="ltr">${g}<line x1="${padL}" x2="${W - padR}" y1="${y(0)}" y2="${y(0)}" stroke="var(--muted)" stroke-width="1"/>${target}${bars}</svg>`;
+  })();
+
+  // Purification: what would be given away on real money (computed in purification.py)
+  (function purify() {
+    const p = D.purification, el = $("purify");
+    if (!p) { el.innerHTML = '<div class="empty">الحسبة لسه ماطلعتش.</div>'; return; }
+    const m = (v) => n("$" + v.toFixed(2)), day = (s) => new Intl.DateTimeFormat("ar-EG", { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" }).format(new Date(s + "T12:00:00Z"));
+    const td = 'style="padding:6px;border-top:1px solid var(--line)"', th = 'style="text-align:start;padding:6px"';
+    const rows = p.rows.map((r) => r.missing
+      ? `<tr><td ${td}><b>${r.symbol}</b></td><td ${td} colspan="4">ناقص: الشركة مش معلنة دخل الفوايد، فمتحسبش</td></tr>`
+      : `<tr><td ${td}><b>${r.symbol}</b></td><td ${td}>${n(r.pct + "%")}<br><span class="muted">سنة ${day(r.fy)}</span></td><td ${td}>${m(r.due)}</td><td ${td}>${r.qty_now ? `${m(r.if_held)}${r.next_end ? `<br><span class="muted">${day(r.next_end)}</span>` : ""}` : "—"}</td><td ${td}>${m(r.div_gain)}</td></tr>`).join("");
+    el.innerHTML = `
+      <p style="margin:0">لو الفلوس حقيقية، المفروض يخرج ${m(p.due)} لحد دلوقتي بمعيار AAOIFI. ولو الأسهم المفتوحة فضلت لحد نهاية سنة كل شركة، يبقى ${m(p.if_held)}. وبطريقة التوزيعات والأرباح (Zoya): ${m(p.div_gain)}.</p>
+      <p class="muted" style="margin:0"><b>الفلوس هنا وهمية، فمفيش حاجة عليك تخرّجها.</b> ده حساب مش فتوى، وبيغطي دخل الفوايد بس.</p>
+      <div style="overflow-x:auto"><table style="border-collapse:collapse;width:100%;min-width:520px;font-size:.88rem"><thead><tr style="color:var(--muted);font-size:.78rem"><th ${th}>السهم</th><th ${th}>الفوايد من الإيراد</th><th ${th}>AAOIFI لحد دلوقتي</th><th ${th}>لو فضل لنهاية السنة</th><th ${th}>توزيعات وأرباح</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <p class="muted" style="margin:0;font-size:.85rem">AAOIFI (معيار ٢١، بند ٣/٤/٦): دخل الفوايد للسهم × عدد أسهمك يوم نهاية سنة الشركة، كسبت أو خسرت. اللي باع قبلها مش عليه. طريقة Zoya: نفس النسبة من التوزيعات ومن مكسب البيع. النسب من آخر تقرير سنوي على zoya.finance، اتراجعت ${day(p.checked)}، ورقم السنة الجديدة تقديري لحد ما تقرير الشركة ينزل.${p.dividends_known ? "" : " التوزيعات ماتقرتش في آخر تحديث."}</p>`;
   })();
 
   // Trades by day
