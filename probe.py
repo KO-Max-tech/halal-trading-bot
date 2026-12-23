@@ -1,18 +1,19 @@
-"""Test branch only, READ-ONLY: how Alpaca lists the live protective stops."""
-from common import trading_client
-from alpaca.trading.enums import QueryOrderStatus
-from alpaca.trading.requests import GetOrdersRequest
-v = lambda x: str(getattr(x, "value", x))  # noqa: E731
-def show(tag, os_, depth=0):
-    for o in os_:
-        print(tag, "  " * depth, o.symbol, v(o.side), v(o.type), v(o.order_class), v(o.status), "qty", o.qty, "stop", o.stop_price, "tif", v(o.time_in_force),
-              "created", str(o.created_at)[:16], "submitted", str(o.submitted_at)[:16], "expires", str(o.expires_at)[:16], "legs", len(o.legs or []))
-        show(tag, o.legs or [], depth + 1)
+"""Test branch only, READ-ONLY: the new stop check against the real account. Any write raises."""
+import datetime as dt
+import bot
+from common import load_config, trading_client
+from alpaca.trading.enums import OrderSide, TimeInForce
+from alpaca.trading.requests import StopOrderRequest
 tc = trading_client("swing")
+def no(*a, **k): raise SystemExit("write attempted")
+tc.submit_order = tc.cancel_order_by_id = tc.cancel_orders = tc.close_position = tc.close_all_positions = tc.replace_order_by_id = no
+cfg = load_config(); days = cfg["strategies"]["momentum"]["renew_stop_days_before"]
+U = dt.timezone.utc
 for p in tc.get_all_positions():
-    print("POS", p.symbol, p.qty, "available", p.qty_available, "avg", p.avg_entry_price, "now", p.current_price)
-for nested in (False, True):
-    show(f"OPEN nested={nested}", tc.get_orders(GetOrdersRequest(status=QueryOrderStatus.OPEN, nested=nested, limit=100)))
-    show(f"OPEN LLY nested={nested}", tc.get_orders(GetOrdersRequest(status=QueryOrderStatus.OPEN, symbols=["LLY"], nested=nested)))
-show("ALL TSLA", tc.get_orders(GetOrdersRequest(status=QueryOrderStatus.ALL, symbols=["TSLA"], nested=False, limit=50)))
-print("INTRADAY open positions", len(trading_client("intraday").get_all_positions()), "orders", len(trading_client("intraday").get_orders(GetOrdersRequest(status=QueryOrderStatus.OPEN))))
+    out = []
+    for now in (dt.datetime.now(U), dt.datetime(2027, 2, 19, 15, tzinfo=U), dt.datetime(2027, 2, 22, 15, tzinfo=U)):
+        st, pos, orders, live = bot._stop_state(tc, p.symbol, now, days)
+        out.append(f"{now:%d %b}={st}")
+    print("STATE", p.symbol, *out, "stop", live[0].stop_price, "orders", len(orders))
+r = StopOrderRequest(symbol="LLY", qty=14, side=OrderSide.SELL, time_in_force=TimeInForce.GTC, stop_price=1045.88)
+print("STATE request built, not sent:", r.to_request_fields())
