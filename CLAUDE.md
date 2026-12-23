@@ -93,6 +93,7 @@ python report.py
 - الريبورت كان بيكتب تاريخ غلط بعد نص الليل بتوقيت نيويورك → `last_session_date()`.
 - `nan` في رسالة سامسونج → `dropna` على بيانات Yahoo.
 - سطر "end_of_day" بيتكرر في السجل → بيتكتب بس لو فيه صفقات اتقفلت فعلاً.
+- تقسيم السهم (split) كان بيبان في ترتيب Momentum كأنه وقعة ٩٠٪ → الترتيب بقى بأسعار معدّلة للتقسيم (`split_adjusted=True`)، والكمية والوقف بالسعر الحقيقي. Swing وIntraday زي ما هما.
 
 ## 6.5 نتيجة الـ Backtest (28 نوفمبر 2026)
 `python backtest.py` (أو task `backtest` في الـ workflow) بيشغّل نفس كود الإشارات على بيانات Alpaca القديمة. الصفحة: https://claude.ai/artifact/DLcGnALcCDbihUwemTR9Fu
