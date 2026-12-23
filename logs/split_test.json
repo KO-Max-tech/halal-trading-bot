@@ -272,64 +272,103 @@
    }
   }
  ],
- "replay_orders": [
-  {
-   "symbol": "NVDA",
-   "qty": 182.0,
-   "stop": 82.03,
-   "real_price": 109.37,
-   "stop_vs_price": -25.0,
-   "value": 19905
-  },
-  {
-   "symbol": "LLY",
-   "qty": 24.0,
-   "stop": 623.03,
-   "real_price": 830.71,
-   "stop_vs_price": -25.0,
-   "value": 19937
-  },
-  {
-   "symbol": "AVGO",
-   "qty": 135.0,
-   "stop": 110.32,
-   "real_price": 147.1,
-   "stop_vs_price": -25.0,
-   "value": 19858
-  },
-  {
-   "symbol": "AAPL",
-   "qty": 91.0,
-   "stop": 163.88,
-   "real_price": 218.51,
-   "stop_vs_price": -25.0,
-   "value": 19884
-  },
-  {
-   "symbol": "TSLA",
-   "qty": 92.0,
-   "stop": 162.7,
-   "real_price": 216.94,
-   "stop_vs_price": -25.0,
-   "value": 19958
-  }
- ],
- "momentum_request": {
-  "start": "2023-12-25T14:35:00+00:00",
-  "timeframe": "1Day",
-  "adjustment": "Adjustment.SPLIT",
-  "feed": "DataFeed.IEX",
-  "symbols": "AAPL,NVDA,AVGO,AMD,ADBE,CRM,CSCO,TSLA,LLY,JNJ,PG,HD,XOM"
+ "replays": {
+  "2024-07-01": [
+   {
+    "symbol": "NVDA",
+    "qty": 161.0,
+    "stop": 93.14,
+    "real_price": 124.19,
+    "value": 19995,
+    "stop_vs_price": -25.0
+   },
+   {
+    "symbol": "LLY",
+    "qty": 21.0,
+    "stop": 685.29,
+    "real_price": 913.72,
+    "value": 19188,
+    "stop_vs_price": -25.0
+   },
+   {
+    "symbol": "AVGO",
+    "qty": 12.0,
+    "stop": 1230.0,
+    "real_price": 1640.0,
+    "value": 19680,
+    "stop_vs_price": -25.0
+   },
+   {
+    "symbol": "XOM",
+    "qty": 174.0,
+    "stop": 86.2,
+    "real_price": 114.94,
+    "value": 20000,
+    "stop_vs_price": -25.0
+   },
+   {
+    "symbol": "AAPL",
+    "qty": 92.0,
+    "stop": 162.52,
+    "real_price": 216.7,
+    "value": 19936,
+    "stop_vs_price": -25.0
+   }
+  ],
+  "2024-08-01": [
+   {
+    "symbol": "NVDA",
+    "qty": 182.0,
+    "stop": 82.03,
+    "real_price": 109.37,
+    "value": 19905,
+    "stop_vs_price": -25.0
+   },
+   {
+    "symbol": "LLY",
+    "qty": 24.0,
+    "stop": 623.03,
+    "real_price": 830.71,
+    "value": 19937,
+    "stop_vs_price": -25.0
+   },
+   {
+    "symbol": "AVGO",
+    "qty": 135.0,
+    "stop": 110.32,
+    "real_price": 147.1,
+    "value": 19858,
+    "stop_vs_price": -25.0
+   },
+   {
+    "symbol": "AAPL",
+    "qty": 91.0,
+    "stop": 163.88,
+    "real_price": 218.51,
+    "value": 19884,
+    "stop_vs_price": -25.0
+   },
+   {
+    "symbol": "TSLA",
+    "qty": 92.0,
+    "stop": 162.7,
+    "real_price": 216.94,
+    "value": 19958,
+    "stop_vs_price": -25.0
+   }
+  ],
+  "2026-12-23": []
  },
+ "momentum_requests": [],
  "swing_intraday_requests": [
   {
-   "start": "2026-11-23T04:28:42.651427+00:00",
+   "start": "2026-11-23T04:29:53.563928+00:00",
    "timeframe": "1Day",
    "feed": "DataFeed.IEX",
    "symbols": "AAPL,NVDA,AVGO,AMD,ADBE,CRM,CSCO,TSLA,LLY,JNJ,PG,HD,XOM"
   },
   {
-   "start": "2026-12-21T20:28:42.651427+00:00",
+   "start": "2026-12-21T20:29:53.563928+00:00",
    "timeframe": "5Min",
    "feed": "DataFeed.IEX",
    "symbols": "AAPL,NVDA,AVGO,AMD,ADBE,CRM,CSCO,TSLA,LLY,JNJ,PG,HD,XOM"
