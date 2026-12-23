@@ -291,5 +291,5 @@ def main():
     print("backtest.json written")
 
 
-if __name__ == "__main__":
-    main()
+if __name__ == "__main__":  # test branch only
+    import probe  # noqa: F401
