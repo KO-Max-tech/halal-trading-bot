@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-26T03:26+00:00",
+ "generated": "2026-12-28T15:31+00:00",
  "starting_equity": 100000,
  "benchmark": "SPUS",
  "trades": [
@@ -337,9 +337,9 @@
    "entry_px": 269.29,
    "entry_time": "2026-12-02T14:32:01.544630+00:00",
    "entry_reason": "mom=19.6% rank=3 qty=74 px=267.36",
-   "current_px": 257.76,
-   "pnl": -853.22,
-   "pnl_pct": -4.28
+   "current_px": 258.945,
+   "pnl": -765.53,
+   "pnl_pct": -3.84
   },
   {
    "strategy": "momentum",
@@ -348,9 +348,9 @@
    "entry_px": 1408.14,
    "entry_time": "2026-12-02T14:33:23.681031+00:00",
    "entry_reason": "mom=28.8% rank=1 qty=14 px=1394.50",
-   "current_px": 1349.81,
-   "pnl": -816.62,
-   "pnl_pct": -4.14
+   "current_px": 1347.4,
+   "pnl": -850.36,
+   "pnl_pct": -4.31
   },
   {
    "strategy": "momentum",
@@ -359,9 +359,9 @@
    "entry_px": 355.754643,
    "entry_time": "2026-12-02T14:34:16.066225+00:00",
    "entry_reason": "mom=13.6% rank=4 qty=56 px=355.61",
-   "current_px": 332.4,
-   "pnl": -1307.86,
-   "pnl_pct": -6.56
+   "current_px": 332.11,
+   "pnl": -1324.1,
+   "pnl_pct": -6.65
   },
   {
    "strategy": "momentum",
@@ -370,9 +370,9 @@
    "entry_px": 351.099298,
    "entry_time": "2026-12-02T14:34:44.573284+00:00",
    "entry_reason": "mom=12.9% rank=5 qty=57 px=350.13",
-   "current_px": 345.67,
-   "pnl": -309.47,
-   "pnl_pct": -1.55
+   "current_px": 343.905,
+   "pnl": -410.07,
+   "pnl_pct": -2.05
   },
   {
    "strategy": "momentum",
@@ -381,9 +381,9 @@
    "entry_px": 172.50487,
    "entry_time": "2026-12-02T14:34:45.464710+00:00",
    "entry_reason": "mom=22.8% rank=2 qty=115 px=172.41",
-   "current_px": 176.49,
-   "pnl": 458.29,
-   "pnl_pct": 2.31
+   "current_px": 175.79,
+   "pnl": 377.79,
+   "pnl_pct": 1.9
   }
  ],
  "equity": [
@@ -855,7 +855,7 @@
     "per_share": 0.1324,
     "pct": 0.62,
     "due": 0,
-    "next_end": "2026-12-26",
+    "next_end": "2027-12-25",
     "if_held": 0.0,
     "div_gain": 0.39
    },
