@@ -1,5 +1,5 @@
 {
- "generated": "2027-01-01T04:05+00:00",
+ "generated": "2027-01-02T02:02+00:00",
  "starting_equity": 100000,
  "benchmark": "SPUS",
  "trades": [
@@ -982,8 +982,8 @@
     "missing": false,
     "per_share": 0.1709,
     "pct": 0.24,
-    "due": 0,
-    "next_end": "2026-12-31",
+    "due": 2.39,
+    "next_end": "2027-12-31",
     "if_held": 2.39,
     "div_gain": 0.58
    },
@@ -1011,7 +1011,7 @@
     "per_share": 0.5209,
     "pct": 1.77,
     "due": 0,
-    "next_end": "2026-12-31",
+    "next_end": "2027-12-31",
     "if_held": 0.0,
     "div_gain": 0.0
    },
@@ -1029,7 +1029,7 @@
    "XOM"
   ],
   "dividends_known": true,
-  "due": 0,
+  "due": 2.39,
   "if_held": 64.0,
   "div_gain": 1.6
  }
